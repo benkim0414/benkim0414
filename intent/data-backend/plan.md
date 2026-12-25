@@ -1,0 +1,253 @@
+# Plan: Data backend (from intent.md and spec.md)
+
+- Status: Accepted
+- Slicing: two pull requests. PR 1 is the backend. PR 2 is the app.
+- Requirement ids (R1 to R31) and concern numbers refer to [spec.md](spec.md).
+
+## Files that change
+
+### PR 1: backend (branch `feat/data-backend`)
+
+**`packages/schema` (new, scope `schema`)**
+
+- `package.json` (`@benkim0414/schema`, exports `.`, `./d1`, `./fixtures`),
+  `project.json`, `tsconfig.json`, `.eslintrc.json`, `vitest.config.ts`
+- `src/records/*.ts`: one Zod schema and type for each collection: `skill`,
+  `highlighted-skills`, `certification`, `experience`, `project`,
+  `skill-detail`, `initiative`, `capability`, `evidence`,
+  `capability-projection`, `roadmap-node`, `roadmap-gap`
+- `src/collections.ts`: the collection registry (name, schema, id field)
+- `src/dataset.ts`: the data set schema and version
+- `src/rules/*.ts`: `references`, `linkage`, `publication`, `public-safety`,
+  `shape`, and `index.ts` with `validateDataset`. Plain functions, no Zod
+- `src/fixtures/dataset.ts`: one small synthetic data set
+- `src/d1/mappers/*.ts`: record to rows and rows to record, for each collection
+- `src/d1/write.ts`: builds `{ sql, params }` statements for upsert, delete,
+  reorder, snapshot row, and audit row
+- `src/d1/read.ts`: reads the snapshot row. Rebuilds the data set from tables
+- `src/d1/render-sql.ts`: renders statements as literal SQL for the import
+- `migrations/0001_init.sql`: entity tables, link tables, `snapshots`,
+  `audit_log`
+- `scripts/build-import-sql.ts`: seed JSON to validated import SQL
+- A `*.spec.ts` file beside each source file
+
+**`apps/api`, `apps/mcp`, `apps/auth` (new, scopes `api`, `mcp`, `auth`)**
+
+- Each: `package.json`, `project.json`, `wrangler.jsonc`, `tsconfig.json`,
+  `.eslintrc.json`, `vitest.config.ts`
+- `apps/api/src/index.ts` (routes), `src/cors.ts` (origin allowlist), specs
+- `apps/mcp/src/index.ts` (`createMcpHandler` in `OAuthResourceServer`),
+  `src/server.ts` (tool registration), `src/tools/*.ts` (the nine tools),
+  `src/write.ts` (validate, then one D1 batch), specs
+- `apps/auth/src/index.ts` (`OAuthAuthorizationServer` routes),
+  `src/github.ts` (authorize address, code exchange, login check),
+  `src/consent.ts`, specs
+
+**Seed export (temporary, removed in PR 2)**
+
+- `apps/github.io/src/migration/build-dataset.ts`: builds the data set from
+  the current `*.data.ts` modules
+- `apps/github.io/src/migration/seed.spec.ts`: validates it. Writes
+  `tmp/data-backend/seed.json` when `SEED_OUT` is set
+- `apps/github.io/src/migration/verify-import.spec.ts`: compares
+  `/v1/snapshot` with the module data set when `DATA_API_URL` is set
+
+**Repository**
+
+- `package.json`, `pnpm-lock.yaml`: `zod`, `agents`,
+  `@modelcontextprotocol/server`, `@cloudflare/workers-oauth-provider`,
+  `wrangler`, `@cloudflare/vitest-plugin`
+- `.github/workflows/deploy-backend.yml` (new),
+  `scripts/backend-deploy-workflow.test.mjs` (new)
+- `scripts/commit-scope-policy.mjs`, `scripts/commit-scope-policy.test.mjs`,
+  `docs/agents/commit-scopes.md`: four scopes and path ownership
+- `AGENTS.md`: the deploy-on-merge exception (concern 2)
+- `docs/runbooks/data-backend.md` (new): prerequisites, import, restore
+- `CONCEPTS.md`: new terms for the data set, a collection, and the fallback
+  snapshot
+- `intent/data-backend/spec.md`: correction to concern 3 (see Risks)
+
+### PR 2: app (new branch from `main` after the import)
+
+**`apps/github.io` (scope `github.io`)**
+
+- New `src/app/data/portfolio-data.tsx`: context, provider, `usePortfolioData`
+- New `src/app/data/load-portfolio-data.ts`: API request, 2 second limit,
+  schema check, fallback to `data/snapshot.json`
+- New `src/app/data/derive.ts`: data set to the shapes that components use
+  today. It reuses `getCapabilityEvidenceScores`
+  (`devops-capability-evidence.scoring.ts`), `resolveSkillDetail`
+  (`skill-detail-resolver.ts`), and the badge map
+  (`cncf-certification-badges.ts`)
+- New `src/app/data/portfolio-data-skeleton.tsx`: Astryx `Skeleton` content
+- New `src/test-support/render-with-portfolio-data.tsx`: test helper
+- Changed consumers: `app.tsx`, `global-navigation-layout.tsx`,
+  `home/home-page.tsx`, `skills/skills-page.tsx`, `skills/skill-token.tsx`,
+  `skills/skill-detail-route.tsx`, `devops-roadmap/devops-roadmap.tsx`,
+  `devops-roadmap/devops-roadmap-stepper.tsx`,
+  `devops-roadmap/devops-roadmap-node.tsx`,
+  `devops-capability-evidence/capability-evidence.tsx`,
+  `devops-capability-evidence/dora-capability-card.evidence.ts`
+- Changed types: the `*.types.ts` files re-export record types from
+  `@benkim0414/schema`
+- Changed tests and stories: about 52 `*.spec.*` files and 22
+  `*.stories.tsx` files move from data modules to fixtures. Pattern:
+  `skills/skill-card.stories.tsx`, `home/home-page.spec.tsx`.
+  `.storybook/preview.ts` gets a fixture provider decorator
+- Deleted: all 38 `*.data.ts` modules, their `*.data.spec.ts` files,
+  `capability-evidence-initiatives.ts`, `skill-detail-sources.ts`,
+  `public-evidence-safety.test-helpers.ts` and its spec, and `src/migration/`
+- `package.json` (workspace dependency), `project.json` (build input
+  `VITE_DATA_API_URL`), `vite.config.ts` (release build needs the API address
+  and the snapshot file)
+
+**Repository**
+
+- New `scripts/github-io-data-snapshot.mjs`: download, validate, write
+  `apps/github.io/public/data/snapshot.json`. The existing `github-io-`
+  ownership rule covers it
+- `.github/workflows/release-github-io.yml`: snapshot step before the build.
+  `snapshot.json` as a third release asset, taken from the release archive
+- `scripts/github-io-release-workflows.test.mjs`,
+  `scripts/test-support/github-io-workflow-boundary.mjs`,
+  `scripts/github-io-data-snapshot.test.mjs` (new)
+- `.gitignore`: `apps/github.io/public/data/`
+- `docs/runbooks/data-backend.md`: snapshot and release notes
+
+## Order of work
+
+### PR 1
+
+1. Scope policy: add `api`, `mcp`, `auth`, `schema` and their paths, with
+   tests first. (R31, concern 12)
+2. `packages/schema` records, collections, and data set schema, with the
+   synthetic fixtures. (R25, R26)
+3. `packages/schema` rules. Move each general rule from the `*.data.spec.ts`
+   files and `public-evidence-safety.test-helpers.ts`. Write one failing
+   fixture for each rule first. (R21, R22)
+4. Seed export in `apps/github.io/src/migration`. Run the rules on the real
+   data. Stop and report each record that fails. Do not weaken a rule.
+   (R27, concern 11)
+5. D1 migration, mappers, write statements, and read functions, tested on a
+   local D1. Round trip: fixture data set to tables to data set. (R1, R2, R3)
+6. `apps/api`: routes, `ETag`, `304`, CORS allowlist. (R4 to R7)
+7. `apps/auth`: GitHub sign-in and the one-login check. (R20)
+8. `apps/mcp`: the nine tools and the write path with the audit row.
+   (R17 to R19, R21 to R24)
+9. Import SQL script and `render-sql.ts`. (R27)
+10. Deploy workflow and its test, the `AGENTS.md` exception, the runbook
+    with the Time Travel restore steps, and the `CONCEPTS.md` terms.
+    (R16, R29, concern 2)
+
+### Gate between the pull requests (owner actions, in the runbook)
+
+1. Before the merge: create the D1 database, the KV namespace, and the GitHub
+   OAuth app. Put the D1 and KV ids in the `wrangler.jsonc` files. Set the
+   Worker secrets and the GitHub environment secrets. (concern 13)
+2. Merge PR 1. The workflow applies the migration and deploys `auth`, `mcp`,
+   and `api`.
+3. Build the seed and the import SQL. Apply it with
+   `wrangler d1 execute --remote --file`.
+4. Run `verify-import.spec.ts` against the deployed API. It must pass. (R28)
+5. Connect an MCP client. Do one write and one rejected write. Measure CPU
+   time in the Cloudflare dashboard. (concern 3)
+6. Set the repository variable `DATA_API_URL`.
+
+### PR 2
+
+11. Data provider, loader, and `derive.ts`, with tests for each fallback
+    cause. (R8, R9, R10)
+12. Shell and skeleton: navigation renders, search is disabled, and the
+    content region shows the skeleton until data is ready. Not-found waits
+    for data. (R8, R11)
+13. Move each consumer to `usePortfolioData`, one page group for each commit:
+    skills, home, roadmap, capability evidence, global search.
+14. Move specs and stories to fixtures. Remove the data modules, the pinned
+    tests, and `src/migration/`. (R12, R26)
+15. Snapshot script and the release workflow change, with workflow tests
+    first. (R13, R14, R15)
+16. Runbook update. Merge. The release builds with the first snapshot.
+
+Each step uses test-driven development, as the repository `tdd` skill
+describes. Each commit has one scope.
+
+## Risks
+
+- **CPU limit of 10 ms (concern 3).** The write path parses the snapshot,
+  validates, and builds a batch. Design response: Zod validates only the
+  changed record, data set rules are plain functions, and the read API returns
+  the stored snapshot text without a parse. Gate step 5 measures the real
+  value. If a write exceeds the limit, the work stops for an owner decision.
+- **Spec correction (concern 3).** Primary documents give 1,000 D1 queries
+  for each request on the free plan. One `batch()` counts as one query and
+  is one transaction. The value of 50 in the spec is the subrequest limit.
+  A statement takes 100 bound parameters at most, so link-row inserts are
+  split.
+- **Current data fails a rule (concern 11).** Step 4 finds this early, before
+  any Worker code exists.
+- **Relational mapping cost (concern 6).** Twelve collections need mappers.
+  The round-trip test in step 5 is the control. `validate_dataset` detects a
+  difference between tables and the snapshot row.
+- **Cloudflare interfaces are new (concern 8).** `createMcpHandler`,
+  `OAuthAuthorizationServer`, and `@cloudflare/vitest-plugin` are recent. Read
+  the current documents before steps 5, 7, and 8. The one-login check is our
+  code in the callback, not a library feature.
+- **First deploy needs the prerequisites (concern 13).** The deploy workflow
+  fails if the ids or secrets are missing. The gate puts them before the merge.
+- **Large test change in PR 2.** About 74 spec and story files change. Tests
+  that assert real content lose that assertion. Step 13 keeps each page group
+  in its own commit, so that a failure is easy to locate.
+- **Release workflow tests pin the workflow text.** The snapshot step changes
+  `release-github-io.yml`, the boundary fixture, and the asset loop. The
+  recover path must not download a new snapshot. It takes `snapshot.json`
+  from the saved archive.
+- **Scripts import TypeScript from `packages/schema`.** The snapshot script
+  and the import script run on Node 24 type stripping. The package must use
+  erasable syntax and `.ts` import extensions. If this fails, add a small
+  build step for the package.
+- **Shared request quota (concern 4)** and **snapshot age (concern 5)** stay
+  as the spec accepts them. This plan adds no control.
+- **Loading state (concern 10).** The skeleton must not move the page layout
+  when data arrives. The mobile layout checks cover this.
+
+## Proof
+
+**Automated**
+
+- `pnpm nx test schema`: each record schema accepts the fixture. Each rule
+  rejects its failing fixture and names the record and field (R21, R22, R25).
+  Mapper round trip on local D1 (R2). `render-sql` output gives the same rows
+  as bound statements (R27)
+- `pnpm nx test api`: snapshot, collection, and record routes (R4). `ETag`
+  and `304` (R6). CORS header for a listed origin only (R5). `405` for a
+  write method (R7)
+- `pnpm nx test auth`: the configured login gets a grant. Another login is
+  refused (R20)
+- `pnpm nx test mcp`: no token gives `401` (R20). Each tool (R18, R19). A
+  valid write changes tables, snapshot, and audit log in one batch (R23,
+  R24). An invalid write changes nothing (R22)
+- `pnpm nx test github.io`: loader falls back on network error, error
+  status, invalid body, and 2 second limit (R9). Each route renders from the
+  fixture snapshot (R10). Unknown skill shows not-found only after data (R11)
+- `pnpm test:commit-scopes`: new scopes and paths (R31)
+- `node --test scripts/backend-deploy-workflow.test.mjs`: migrations run
+  before deploy (R29)
+- `pnpm test:release:github.io`: snapshot step precedes the build, a failed
+  download stops the release, three release assets (R13, R14, R15)
+- `pnpm nx lint` and `pnpm nx build` for each changed project
+- `rg --files apps/github.io -g '*.data.ts'` returns nothing (R12)
+
+**Manual, recorded in the pull request**
+
+- `verify-import.spec.ts` passes against the deployed API (R28)
+- Through an MCP client: `upsert_record` on a skill appears on the public
+  site after a reload, without a release (R23). A record with a prohibited
+  pattern is rejected (R21). `list_audit_log` shows the write (R24)
+- A second GitHub account cannot complete sign-in (R20)
+- With the API address blocked in the browser, each page renders from the
+  snapshot (R10)
+- CPU time for a write and for a read in the Cloudflare dashboard (R30)
+- `wrangler d1 time-travel info` returns a restore point for the database,
+  and the runbook gives the restore steps (R16)
+- `pnpm nx run github.io:verify-mobile-layout-browser` and a Storybook check
+  of the skeleton
