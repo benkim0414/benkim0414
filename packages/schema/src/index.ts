@@ -12,3 +12,4 @@ export * from './records/roadmap-gap.ts';
 export * from './records/roadmap-node.ts';
 export * from './records/skill.ts';
 export * from './records/skill-detail.ts';
+export * from './rules/index.ts';
