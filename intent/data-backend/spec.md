@@ -268,11 +268,10 @@ and the technical lead.
    selected deploy on merge for the Workers. `AGENTS.md` needs a written
    exception before the workflow merges.
 3. **Free runtime limits can be too small. Owner: technical lead.** Workers
-   Free gives 10 ms of CPU for each request. A secondary source reports a
-   limit of 50 D1 queries for each request. A relational write of one record
-   with many links, plus data set validation, can exceed these limits. The
-   plan must measure this early. This limit is not verified in primary
-   documents.
+   Free gives 10 ms of CPU for each request. A relational write of one record
+   with many links, plus data set validation, can exceed this limit. The plan
+   must measure this early. D1 Free permits 1,000 queries for each request,
+   and one batch counts as one query, so the query limit is not a concern.
 4. **The request quota is shared and not protected. Owner: technical lead.**
    The 100,000 requests each day apply to the account. Heavy read traffic or
    abuse can stop the MCP server until 00:00 UTC. A `*.workers.dev` address
