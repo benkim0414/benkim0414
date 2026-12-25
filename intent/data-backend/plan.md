@@ -52,6 +52,26 @@
 - `apps/github.io/src/migration/verify-import.spec.ts`: compares
   `/v1/snapshot` with the module data set when `DATA_API_URL` is set
 
+**Approved PR 1 data corrections (scope `github.io`)**
+
+Step 4 found five violations in the current data (concern 11). The coordinator
+approved these targeted corrections as a PR 1 departure. PR 2 still owns the
+removal of the data modules. PR 1 changes these real-data files and specs:
+
+- `apps/github.io/src/app/projects/project-list.data.ts`: remove the dangling
+  `evidenceIds` from `dotfiles` and `homelab`, and remove the unsupported
+  `developer-experience` capability key from `dotfiles`. Keep the valid
+  `homelab` capability keys.
+- `apps/github.io/src/app/projects/project-card.spec.tsx`: replace the pinned
+  assertions for the removed fields.
+- `apps/github.io/src/app/devops-capability-evidence/continuous-delivery-evidence.data.ts`:
+  rephrase the `serialized-deployment-process` and
+  `deployment-failure-notification` limitation facts so that the general
+  public-safety rules accept them. The meaning stays the same.
+- `apps/github.io/src/app/devops-capability-evidence/continuous-delivery-evidence.data.spec.ts`:
+  update the pinned limitation assertion.
+- `intent/data-backend/plan.md`: record this approved departure.
+
 **Repository**
 
 - `package.json`, `pnpm-lock.yaml`: `zod`, `agents`,
