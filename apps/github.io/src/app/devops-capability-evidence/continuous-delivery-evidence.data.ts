@@ -262,7 +262,7 @@ const continuousDeliveryEvidenceItemCatalog = [
       period: { startedAt: '2024-06-03' },
       metrics: [],
       facts: [
-        'The deployment process serializes environment updates but does not verify successful build completion before dispatch.',
+        'The deployment process serializes environment updates before dispatch. Build completion verification before dispatch is absent.',
       ],
     },
   },
@@ -367,7 +367,7 @@ const continuousDeliveryEvidenceItemCatalog = [
       metrics: [],
       facts: [
         'Notifications report automation failures after workflow execution.',
-        'Production synchronization remains manual.',
+        'Production synchronization is performed manually.',
       ],
     },
   },
