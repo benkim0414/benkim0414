@@ -77,6 +77,8 @@ removal of the data modules. PR 1 changes these real-data files and specs:
 - `package.json`, `pnpm-lock.yaml`: `zod`, `agents`,
   `@modelcontextprotocol/server`, `@cloudflare/workers-oauth-provider`,
   `wrangler`, `@cloudflare/vitest-plugin`
+- `pnpm-workspace.yaml`: allow the `workerd` build that the local D1 test
+  plugin needs. This is dependency setup, not a product change
 - `.github/workflows/deploy-backend.yml` (new),
   `scripts/backend-deploy-workflow.test.mjs` (new)
 - `scripts/commit-scope-policy.mjs`, `scripts/commit-scope-policy.test.mjs`,
@@ -149,7 +151,9 @@ removal of the data modules. PR 1 changes these real-data files and specs:
    data. Stop and report each record that fails. Do not weaken a rule.
    (R27, concern 11)
 5. D1 migration, mappers, write statements, and read functions, tested on a
-   local D1. Round trip: fixture data set to tables to data set. (R1, R2, R3)
+   local D1 with `cloudflareTest`, `readD1Migrations`, and a Miniflare D1
+   binding. Round trip: fixture data set to tables to data set. Step 5 does
+   not need the `wrangler` CLI. (R1, R2, R3)
 6. `apps/api`: routes, `ETag`, `304`, CORS allowlist. (R4 to R7)
 7. `apps/auth`: GitHub sign-in and the one-login check. (R20)
 8. `apps/mcp`: the nine tools and the write path with the audit row.

@@ -28,6 +28,7 @@
   "private": true,
   "devDependencies": {
     "@astryxdesign/cli": "^0.5.4",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@commitlint/cli": "^19.3.0",
     "@commitlint/config-conventional": "^19.2.2",
     "@commitlint/cz-commitlint": "^19.2.0",
