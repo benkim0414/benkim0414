@@ -3,6 +3,10 @@ export const SCOPES = [
   'github-pages',
   'gh-pages',
   'date-interval',
+  'api',
+  'mcp',
+  'auth',
+  'schema',
   'profile',
   'nx',
   'openwiki',
@@ -25,7 +29,11 @@ function owner(path) {
   if (path.startsWith('apps/github.io/')) return 'github.io';
   if (path.startsWith('apps/github-pages/')) return 'github-pages';
   if (path.startsWith('apps/gh-pages/')) return 'gh-pages';
+  if (path.startsWith('apps/api/')) return 'api';
+  if (path.startsWith('apps/mcp/')) return 'mcp';
+  if (path.startsWith('apps/auth/')) return 'auth';
   if (path.startsWith('packages/date-interval/')) return 'date-interval';
+  if (path.startsWith('packages/schema/')) return 'schema';
   if (
     /^scripts\/(github-io-|github-pages-|sync-github-pages-)/.test(path) ||
     path === '.github/workflows/release-github-io.yml'

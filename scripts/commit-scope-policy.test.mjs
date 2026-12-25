@@ -9,6 +9,10 @@ test('exports the approved scope vocabulary', () => {
     'github-pages',
     'gh-pages',
     'date-interval',
+    'api',
+    'mcp',
+    'auth',
+    'schema',
     'profile',
     'nx',
     'openwiki',
@@ -82,6 +86,42 @@ test('recognizes historical projects, packages, dependencies, and legitimate uns
     }),
     { errors: [], review: [] },
   );
+});
+
+test('owns the backend project paths for api, mcp, auth, and schema', () => {
+  for (const [subject, path] of [
+    ['feat(api): add snapshot route', 'apps/api/src/index.ts'],
+    ['feat(mcp): add record tools', 'apps/mcp/src/server.ts'],
+    ['feat(auth): add GitHub sign-in', 'apps/auth/src/github.ts'],
+    ['feat(schema): add skill record', 'packages/schema/src/records/skill.ts'],
+  ])
+    assert.deepEqual(checkScope({ subject, paths: [path] }).errors, []);
+});
+
+test('rejects a scope that does not own the backend path', () => {
+  for (const [subject, path] of [
+    ['feat(mcp): add snapshot route', 'apps/api/src/index.ts'],
+    ['feat(api): add record tools', 'apps/mcp/src/server.ts'],
+    ['feat(schema): add GitHub sign-in', 'apps/auth/src/github.ts'],
+    ['feat(auth): add skill record', 'packages/schema/src/records/skill.ts'],
+  ])
+    assert.ok(checkScope({ subject, paths: [path] }).errors.length);
+});
+
+test('treats backend paths like other owned domains when mixed', () => {
+  for (const paths of [
+    ['apps/api/src/index.ts', 'apps/mcp/src/server.ts'],
+    ['apps/auth/src/index.ts', 'packages/schema/src/collections.ts'],
+    ['apps/api/src/index.ts', 'package.json'],
+    ['apps/mcp/src/server.ts', 'docs/research/decision.md'],
+  ]) {
+    const result = checkScope({
+      subject: 'feat(api): add backend',
+      paths,
+    });
+    assert.deepEqual(result.errors, []);
+    assert.ok(result.review.length);
+  }
 });
 
 test('keeps app release scripts distinct from Astryx maintenance tooling', () => {
