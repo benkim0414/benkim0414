@@ -48,6 +48,12 @@ Feature request -> `triage` -> GitHub Issues tickets -> `implement` -> `code-rev
 
 Do not auto-push, auto-merge, or auto-deploy. Stop in an awaiting-handoff state until the user explicitly asks for handoff/shipping.
 
+### Backend deploy-on-merge exception
+
+The root rule remains: do not auto-push, auto-merge, or auto-deploy. The owner approved one exception for the backend Workers (R29, concern 2). `.github/workflows/deploy-backend.yml` runs on a push to `main` that changes `apps/api`, `apps/mcp`, `apps/auth`, or `packages/schema`. It deploys `auth`, `mcp`, and `api` only after lint, tests, and the D1 migrations pass. The exception covers only the workflow after a human merge. It does not let an agent push or merge.
+
+The `github.io` release is not part of this exception. It keeps the manual `handoff` gate: agents must not push, dispatch, or deploy it without explicit user approval.
+
 ## Issue tracker policy
 
 - GitHub Issues is the task tracker for this workflow (via `gh`). Do not use Hermes Kanban for mattpocock triage/implement tickets.

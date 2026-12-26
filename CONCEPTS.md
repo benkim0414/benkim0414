@@ -124,6 +124,26 @@ Skill Confidence keeps the portfolio claim modest: it can help readers compare t
 
 A concise, recruiter-facing purpose label on a public skill record that states the work context the skill is meant to signal, separate from category, confidence, and proof evidence.
 
+## Data Backend
+
+### Data Set
+
+The complete portfolio content owned by the data backend: every collection together, with one data set version.
+
+A Data Set is the unit of validation and of a snapshot. The API returns it as one JSON document at `/v1/snapshot`, and a write becomes public only when the complete Data Set remains valid.
+
+### Collection
+
+A named group of records that is the unit of the API and of the MCP record tools.
+
+Each Collection maps to one entity table and its link tables, such as `skills`, `experiences`, or `evidence`. The generic MCP tools take a Collection name, and a record id is unique only within its Collection.
+
+### Fallback Snapshot
+
+The validated copy of the Data Set that the release build downloads from `/v1/snapshot` and bundles as a `github.io` build asset.
+
+The app uses the Fallback Snapshot when the API request fails, times out, or returns an invalid document. Its age is the last release: a data write does not refresh it. Each release also attaches the snapshot JSON as a release asset.
+
 ## Design System
 
 ### Astryx Foundation
