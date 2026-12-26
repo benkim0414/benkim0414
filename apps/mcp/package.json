@@ -1,5 +1,9 @@
 {
   "name": "@benkim0414/mcp",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "agents": "^0.38.1"
+  }
 }

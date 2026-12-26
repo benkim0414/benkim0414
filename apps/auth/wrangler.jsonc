@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "00000000000000000000000000000000",
+    },
+  ],
+  "vars": {
+    "ALLOWED_GITHUB_LOGIN": "benkim0414",
+    "GITHUB_CLIENT_ID": "replace-with-github-oauth-client-id",
+    "MCP_RESOURCE": "https://mcp.example.workers.dev/mcp",
+  },
+}
