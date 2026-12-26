@@ -17,6 +17,9 @@ importers:
       '@benkim0414/schema':
         specifier: workspace:*
         version: link:packages/schema
+      '@cloudflare/workers-oauth-provider':
+        specifier: ^1.5.0
+        version: 1.5.0
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.2.17)(react@19.2.7)(supports-color@7.2.0)
@@ -207,6 +210,12 @@ importers:
       '@benkim0414/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+
+  apps/auth:
+    dependencies:
+      '@cloudflare/workers-oauth-provider':
+        specifier: ^1.5.0
+        version: 1.5.0
 
   apps/github.io: {}
 
@@ -1118,6 +1127,9 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
+
+  '@cloudflare/workers-oauth-provider@1.5.0':
+    resolution: {integrity: sha512-XkvUdpCCW0sOPw7r/G4K9b4A0/Sngutp6fAhBa6syfSkch6wczzIXDyHDEq6Mzm+6SQja2Qt/kThPvZ0bDkWRw==}
 
   '@cloudflare/workers-types@5.20261217.1':
     resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
@@ -9554,6 +9566,8 @@ snapshots:
 
   '@cloudflare/workerd-windows-64@1.20261217.1':
     optional: true
+
+  '@cloudflare/workers-oauth-provider@1.5.0': {}
 
   '@cloudflare/workers-types@5.20261217.1': {}
 

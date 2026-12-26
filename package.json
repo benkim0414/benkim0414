@@ -81,6 +81,7 @@
     "@astryxdesign/core": "^0.5.4",
     "@astryxdesign/theme-neutral": "^0.5.4",
     "@benkim0414/schema": "workspace:*",
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@heroicons/react": "^2.2.0",
