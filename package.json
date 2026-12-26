@@ -74,12 +74,14 @@
     "tslib": "^2.3.0",
     "typescript": "~5.9.3",
     "vite": "^8.1.4",
-    "vitest": "4.1.10"
+    "vitest": "4.1.10",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.5.4",
     "@astryxdesign/theme-neutral": "^0.5.4",
     "@benkim0414/schema": "workspace:*",
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@heroicons/react": "^2.2.0",
