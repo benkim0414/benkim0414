@@ -1,0 +1,178 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { syntheticCollections, syntheticDataset } from '../fixtures/dataset.ts';
+import type { Experience } from '../records/experience.ts';
+import {
+  resetDatabase,
+  runStatements,
+  testDb,
+} from './mappers/test-helpers.ts';
+import { readDataset, readSnapshot } from './read.ts';
+import {
+  buildAuditStatement,
+  buildDeleteStatements,
+  buildReorderStatements,
+  buildSnapshotStatement,
+  buildUpsertStatements,
+} from './write.ts';
+
+describe('D1 write statements', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it('upserts a record and its link rows', async () => {
+    const record = syntheticCollections.skills[0];
+
+    await runStatements(
+      testDb,
+      buildUpsertStatements('skills', record, 0),
+    );
+    await runStatements(
+      testDb,
+      buildUpsertStatements('skills', record, 0),
+    );
+
+    const dataset = await readDataset(testDb);
+    expect(dataset.collections.skills).toStrictEqual([record]);
+  });
+
+  it('deletes a record and its link rows', async () => {
+    const first = syntheticCollections.skills[0];
+    const second = syntheticCollections.skills[1];
+
+    await runStatements(testDb, buildUpsertStatements('skills', first, 0));
+    await runStatements(testDb, buildUpsertStatements('skills', second, 1));
+    await runStatements(testDb, buildDeleteStatements('skills', first.id));
+
+    const dataset = await readDataset(testDb);
+    expect(dataset.collections.skills).toStrictEqual([second]);
+  });
+
+  it('reorders records in a collection', async () => {
+    const first = syntheticCollections.skills[0];
+    const second = syntheticCollections.skills[1];
+
+    await runStatements(testDb, buildUpsertStatements('skills', first, 0));
+    await runStatements(testDb, buildUpsertStatements('skills', second, 1));
+    await runStatements(
+      testDb,
+      buildReorderStatements('skills', [second.id, first.id]),
+    );
+
+    const dataset = await readDataset(testDb);
+    expect(dataset.collections.skills).toStrictEqual([second, first]);
+  });
+
+  it('writes and reads the current snapshot row with its raw JSON', async () => {
+    await runStatements(
+      testDb,
+      [
+        buildSnapshotStatement(syntheticDataset, '"fixture-etag"'),
+      ],
+    );
+
+    const snapshot = await readSnapshot(testDb);
+    expect(snapshot).toMatchObject({
+      version: syntheticDataset.version,
+      etag: '"fixture-etag"',
+      data: JSON.stringify(syntheticDataset),
+    });
+  });
+
+  it('writes an audit row with the record before and after', async () => {
+    const record = syntheticCollections.skills[0];
+
+    await runStatements(testDb, [
+      buildAuditStatement({
+        time: '2026-01-02T03:04:05.000Z',
+        githubLogin: 'owner',
+        tool: 'upsert_record',
+        collection: 'skills',
+        recordId: record.id,
+        recordBefore: null,
+        recordAfter: record,
+      }),
+    ]);
+
+    const result = await testDb
+      .prepare('SELECT * FROM audit_log')
+      .all<Record<string, unknown>>();
+
+    expect(result.results).toHaveLength(1);
+    expect(result.results[0]).toMatchObject({
+      time: '2026-01-02T03:04:05.000Z',
+      github_login: 'owner',
+      tool: 'upsert_record',
+      collection: 'skills',
+      record_id: record.id,
+      record_before: null,
+      record_after: JSON.stringify(record),
+    });
+  });
+
+  it('applies table, snapshot, and audit statements in one D1 batch', async () => {
+    const record = syntheticCollections.skills[0];
+    const statements = [
+      ...buildUpsertStatements('skills', record, 0),
+      buildSnapshotStatement(syntheticDataset, '"batch-etag"'),
+      buildAuditStatement({
+        time: '2026-01-02T03:04:05.000Z',
+        githubLogin: 'owner',
+        tool: 'upsert_record',
+        collection: 'skills',
+        recordId: record.id,
+        recordBefore: null,
+        recordAfter: record,
+      }),
+    ];
+
+    const results = await testDb.batch(
+      statements.map((statement) =>
+        testDb.prepare(statement.sql).bind(...statement.params),
+      ),
+    );
+
+    expect(results.every((result) => result.success)).toBe(true);
+
+    const dataset = await readDataset(testDb);
+    const snapshot = await readSnapshot(testDb);
+    const audit = await testDb
+      .prepare('SELECT * FROM audit_log')
+      .all<Record<string, unknown>>();
+
+    expect(dataset.collections.skills).toStrictEqual([record]);
+    expect(snapshot?.etag).toBe('"batch-etag"');
+    expect(audit.results).toHaveLength(1);
+  });
+
+  it('splits link-row inserts to at most 100 bound parameters', async () => {
+    const record: Experience = {
+      id: 'experience-load',
+      kind: 'personal',
+      title: 'Load test',
+      summary: 'Exercises statement splitting.',
+      narrative: Array.from({ length: 40 }, (_, index) => `Narrative ${index}`),
+      skillIds: [],
+      projectIds: [],
+      capabilityKeys: [],
+      technologies: Array.from(
+        { length: 40 },
+        (_, index) => `Technology ${index}`,
+      ),
+      isPublic: true,
+    };
+
+    const statements = buildUpsertStatements('experiences', record, 0);
+
+    expect(statements.length).toBeGreaterThan(1);
+    for (const statement of statements) {
+      expect(statement.params.length).toBeLessThanOrEqual(100);
+    }
+
+    await runStatements(testDb, statements);
+    await runStatements(testDb, statements);
+    const dataset = await readDataset(testDb);
+    expect(dataset.collections.experiences).toStrictEqual([record]);
+  });
+});
