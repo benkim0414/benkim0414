@@ -6,7 +6,7 @@ import { GITHUB_TOKEN_URL, GITHUB_USER_URL } from './github';
 import { authorizationServerFor, type AuthEnv } from './index';
 
 const ISSUER = 'https://auth.example.com';
-const RESOURCE = 'https://mcp.example.com/mcp';
+const RESOURCE = 'https://mcp.example.workers.dev/mcp';
 const CLIENT_REDIRECT_URI = 'https://client.example.com/callback';
 const CODE_VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
 const CODE_CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';

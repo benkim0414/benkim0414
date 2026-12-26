@@ -24,7 +24,7 @@ export const SUPPORTED_SCOPES = [
 ] as const;
 
 const DEFAULT_ISSUER = 'https://auth.example.com';
-const DEFAULT_MCP_RESOURCE = 'https://mcp.example.com/mcp';
+const DEFAULT_MCP_RESOURCE = 'https://mcp.example.workers.dev/mcp';
 
 export interface AuthEnv {
   OAUTH_KV: KVNamespace;
