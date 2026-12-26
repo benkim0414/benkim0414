@@ -9,6 +9,7 @@ allowBuilds:
   '@astryxdesign/core': true
   '@swc/core': true
   better-sqlite3: true
+  core-js-pure: false
   esbuild: true
   nx: true
   workerd: true
