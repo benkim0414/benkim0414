@@ -106,7 +106,7 @@ Cloudflare dashboard.
 From the repository root, export the module data set and render the import SQL:
 
 ```bash
-SEED_OUT=1 pnpm nx test github.io --run src/app/migration/seed.spec.ts
+(cd apps/github.io && SEED_OUT=1 pnpm exec vitest run src/migration/seed.spec.ts)
 node packages/schema/scripts/build-import-sql.ts tmp/data-backend/seed.json --out tmp/data-backend/import.sql
 ```
 
@@ -131,8 +131,7 @@ against populated tables fails on existing primary keys.
 Run the equality check against the deployed API:
 
 ```bash
-DATA_API_URL="$DATA_API_URL" pnpm nx test github.io --run \
-  src/app/migration/verify-import.spec.ts
+(cd apps/github.io && DATA_API_URL="$DATA_API_URL" pnpm exec vitest run src/migration/verify-import.spec.ts)
 ```
 
 The test passes only when `/v1/snapshot` equals the module data set. Investigate
@@ -228,8 +227,7 @@ approval before running it.
 4. If the restore point is the initial import, rerun the import equality check:
 
    ```bash
-   DATA_API_URL="$DATA_API_URL" pnpm nx test github.io --run \
-     src/app/migration/verify-import.spec.ts
+   (cd apps/github.io && DATA_API_URL="$DATA_API_URL" pnpm exec vitest run src/migration/verify-import.spec.ts)
    ```
 
 After verification, make any needed correction through the MCP tools so that
