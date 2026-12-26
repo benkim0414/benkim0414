@@ -1,0 +1,9 @@
+{
+  "name": "@benkim0414/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@benkim0414/schema": "workspace:*"
+  }
+}
