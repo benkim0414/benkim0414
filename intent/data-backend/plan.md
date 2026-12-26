@@ -78,7 +78,10 @@ removal of the data modules. PR 1 changes these real-data files and specs:
   `@modelcontextprotocol/server`, `@cloudflare/workers-oauth-provider`,
   `wrangler`, `@cloudflare/vitest-plugin`
 - `pnpm-workspace.yaml`: allow the `workerd` build that the local D1 test
-  plugin needs. This is dependency setup, not a product change
+  plugin needs. Also record `core-js-pure: false` for the `agents`
+  dependency. Its postinstall only prints a funding notice, and pnpm 11
+  `strictDepBuilds` fails each install until this decision exists. This is
+  dependency setup, not a product change
 - `.github/workflows/deploy-backend.yml` (new),
   `scripts/backend-deploy-workflow.test.mjs` (new)
 - `scripts/commit-scope-policy.mjs`, `scripts/commit-scope-policy.test.mjs`,

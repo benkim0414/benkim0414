@@ -1,0 +1,24 @@
+{
+  "name": "mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "MCP_SERVER_URL": "https://mcp.example.workers.dev/mcp",
+    "AUTH_SERVER_URL": "https://auth.example.workers.dev",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/schema/migrations",
+    },
+  ],
+  "services": [
+    {
+      "binding": "AUTH",
+      "service": "auth",
+    },
+  ],
+}
