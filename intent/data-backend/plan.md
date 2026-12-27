@@ -100,6 +100,8 @@ namespace, and the deploy account API token in `infra/cloudflare/github-io/`.
 
 - `infra/cloudflare/github-io/main.tf` (new): D1 database, KV namespace, and
   deploy account API token resources, with outputs for the ids and token
+- `infra/cloudflare/github-io/.terraform.lock.hcl` (new): pinned Cloudflare
+  provider selection
 - `infra/cloudflare/github-io/README.md` (new): bootstrap token, apply steps,
   output use, and state safety
 - `.gitignore`: ignore `.terraform/`, Terraform plans, and state files

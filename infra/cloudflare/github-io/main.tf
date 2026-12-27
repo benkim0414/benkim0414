@@ -21,24 +21,39 @@ data "cloudflare_account_api_token_permission_groups" "all" {
 }
 
 locals {
-  permission_groups_by_name = {
-    for group in data.cloudflare_account_api_token_permission_groups.all.permission_groups :
-    group.name => group.id
-  }
+  permission_groups = data.cloudflare_account_api_token_permission_groups.all.permission_groups
 
   workers_scripts_permission = try(
-    local.permission_groups_by_name["Workers Scripts Edit"],
-    local.permission_groups_by_name["Workers Scripts Write"]
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "Workers Scripts Edit"
+    ][0],
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "Workers Scripts Write"
+    ][0]
   )
 
   d1_permission = try(
-    local.permission_groups_by_name["D1 Edit"],
-    local.permission_groups_by_name["D1 Write"]
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "D1 Edit"
+    ][0],
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "D1 Write"
+    ][0]
   )
 
   workers_kv_permission = try(
-    local.permission_groups_by_name["Workers KV Storage Edit"],
-    local.permission_groups_by_name["Workers KV Storage Write"]
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "Workers KV Storage Edit"
+    ][0],
+    [
+      for group in local.permission_groups :
+      group.id if group.name == "Workers KV Storage Write"
+    ][0]
   )
 }
 
