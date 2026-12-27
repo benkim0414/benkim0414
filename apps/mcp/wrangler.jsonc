@@ -4,14 +4,14 @@
   "compatibility_date": "2026-12-24",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "MCP_SERVER_URL": "https://mcp.example.workers.dev/mcp",
-    "AUTH_SERVER_URL": "https://auth.example.workers.dev",
+    "MCP_SERVER_URL": "https://mcp.benkim0414.workers.dev/mcp",
+    "AUTH_SERVER_URL": "https://auth.benkim0414.workers.dev",
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "portfolio-data",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "f80b57ac-d373-40bd-a2f9-b3fdf4e33f05",
       "migrations_dir": "../../packages/schema/migrations",
     },
   ],
