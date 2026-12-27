@@ -13,7 +13,7 @@
   ],
   "vars": {
     "ALLOWED_GITHUB_LOGIN": "benkim0414",
-    "GITHUB_CLIENT_ID": "replace-with-github-oauth-client-id",
+    "GITHUB_CLIENT_ID": "Ov23lird0ZyvE1BMuxKI",
     "MCP_RESOURCE": "https://mcp.benkim0414.workers.dev/mcp",
   },
 }
