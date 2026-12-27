@@ -8,12 +8,12 @@
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",
-      "id": "00000000000000000000000000000000",
+      "id": "08dcf07e941f4709b87d252848f1cee0",
     },
   ],
   "vars": {
     "ALLOWED_GITHUB_LOGIN": "benkim0414",
     "GITHUB_CLIENT_ID": "replace-with-github-oauth-client-id",
-    "MCP_RESOURCE": "https://mcp.example.workers.dev/mcp",
+    "MCP_RESOURCE": "https://mcp.benkim0414.workers.dev/mcp",
   },
 }
