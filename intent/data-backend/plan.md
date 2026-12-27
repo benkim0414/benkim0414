@@ -92,6 +92,21 @@ removal of the data modules. PR 1 changes these real-data files and specs:
   snapshot
 - `intent/data-backend/spec.md`: correction to concern 3 (see Risks)
 
+**Approved PR 1 Cloudflare bootstrap Terraform (scope `github.io`)**
+
+The owner approved a small Terraform setup for the one-time Cloudflare
+prerequisites of the backend Workers. It creates the D1 database, the OAuth KV
+namespace, and the deploy account API token in `infra/cloudflare/github-io/`.
+
+- `infra/cloudflare/github-io/main.tf` (new): D1 database, KV namespace, and
+  deploy account API token resources, with outputs for the ids and token
+- `infra/cloudflare/github-io/README.md` (new): bootstrap token, apply steps,
+  output use, and state safety
+- `.gitignore`: ignore `.terraform/`, Terraform plans, and state files
+- `scripts/commit-scope-policy.mjs`, `scripts/commit-scope-policy.test.mjs`,
+  `docs/agents/commit-scopes.md`: `infra/cloudflare/github-io/` belongs to the
+  existing `github.io` scope
+
 ### PR 2: app (new branch from `main` after the import)
 
 **`apps/github.io` (scope `github.io`)**

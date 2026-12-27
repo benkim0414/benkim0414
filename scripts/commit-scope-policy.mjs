@@ -27,6 +27,7 @@ function owner(path) {
   path = normalize(path);
   if (path === 'README.md') return 'profile';
   if (path.startsWith('apps/github.io/')) return 'github.io';
+  if (path.startsWith('infra/cloudflare/github-io/')) return 'github.io';
   if (path.startsWith('apps/github-pages/')) return 'github-pages';
   if (path.startsWith('apps/gh-pages/')) return 'gh-pages';
   if (path.startsWith('apps/api/')) return 'api';

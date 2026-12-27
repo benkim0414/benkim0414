@@ -94,6 +94,10 @@ test('owns the backend project paths for api, mcp, auth, and schema', () => {
     ['feat(mcp): add record tools', 'apps/mcp/src/server.ts'],
     ['feat(auth): add GitHub sign-in', 'apps/auth/src/github.ts'],
     ['feat(schema): add skill record', 'packages/schema/src/records/skill.ts'],
+    [
+      'chore(github.io): add Cloudflare bootstrap',
+      'infra/cloudflare/github-io/main.tf',
+    ],
   ])
     assert.deepEqual(checkScope({ subject, paths: [path] }).errors, []);
 });
@@ -104,6 +108,10 @@ test('rejects a scope that does not own the backend path', () => {
     ['feat(api): add record tools', 'apps/mcp/src/server.ts'],
     ['feat(schema): add GitHub sign-in', 'apps/auth/src/github.ts'],
     ['feat(auth): add skill record', 'packages/schema/src/records/skill.ts'],
+    [
+      'chore(api): add Cloudflare bootstrap',
+      'infra/cloudflare/github-io/main.tf',
+    ],
   ])
     assert.ok(checkScope({ subject, paths: [path] }).errors.length);
 });
