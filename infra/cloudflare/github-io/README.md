@@ -54,11 +54,11 @@ Set `database_id` to `$D1_DATABASE_ID` in both `apps/api/wrangler.jsonc` and
 `apps/mcp/wrangler.jsonc`. Set `kv_namespaces[0].id` to `$KV_NAMESPACE_ID` in
 `apps/auth/wrangler.jsonc`.
 
-Set the protected GitHub `backend` environment secrets:
+Set the protected GitHub `production` environment secrets:
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN --env backend --body "$DEPLOY_TOKEN"
-gh secret set CLOUDFLARE_ACCOUNT_ID --env backend --body "$CLOUDFLARE_ACCOUNT_ID"
+gh secret set CLOUDFLARE_API_TOKEN --env production --body "$DEPLOY_TOKEN"
+gh secret set CLOUDFLARE_ACCOUNT_ID --env production --body "$CLOUDFLARE_ACCOUNT_ID"
 ```
 
 Revoke the bootstrap token in the Cloudflare dashboard after the apply and

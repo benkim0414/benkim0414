@@ -20,7 +20,7 @@ test('deploys only pushes to main that change the backend projects', () => {
 test('uses the protected environment and the repository toolchain', () => {
   for (const pattern of [
     /permissions:\n  contents: read/,
-    /environment: backend\b/,
+    /environment: production\b/,
     /actions\/checkout@[0-9a-f]{40}/,
     /persist-credentials: false/,
     /actions\/setup-node@[0-9a-f]{40}/,

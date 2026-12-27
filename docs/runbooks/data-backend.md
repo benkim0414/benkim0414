@@ -80,17 +80,17 @@ the authorization server origin. The `mcp` Worker reaches `auth` through its
 
 ### Protected GitHub environment
 
-In the repository settings, create the `backend` Environment. Add a required
+In the repository settings, create the `production` Environment. Add a required
 reviewer and restrict deployments to `main`. Then set its secrets:
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN --env backend
-gh secret set CLOUDFLARE_ACCOUNT_ID --env backend
+gh secret set CLOUDFLARE_API_TOKEN --env production
+gh secret set CLOUDFLARE_ACCOUNT_ID --env production
 ```
 
 Use a Cloudflare API token with only the permissions needed to apply D1
 migrations and deploy Workers for this account. The workflow reads these values
-from the protected `backend` Environment. Do not add them to a workflow file or
+from the protected `production` Environment. Do not add them to a workflow file or
 a local `.env` file.
 
 ## 2. Merge PR 1
