@@ -34,8 +34,6 @@ export const sampleProjects: readonly Project[] = [
       { label: 'Codex' },
     ],
     githubUrl: 'https://github.com/benkim0414/dotfiles',
-    evidenceIds: ['dotfiles-project'],
-    capabilityKeys: ['developer-experience'],
   },
   {
     id: 'homelab',
@@ -65,7 +63,6 @@ export const sampleProjects: readonly Project[] = [
       { label: 'Renovate' },
     ],
     githubUrl: 'https://github.com/benkim0414/homelab',
-    evidenceIds: ['homelab-project'],
     capabilityKeys: [
       'deployment-automation',
       'flexible-infrastructure',

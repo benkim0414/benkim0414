@@ -1,0 +1,28 @@
+{
+  "name": "mcp",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mcp/src",
+  "projectType": "application",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/mcp",
+        "command": "node -e \"require('node:fs').mkdirSync('../../tmp/mcp-types', { recursive: true })\" && wrangler types --include-env=false --include-main-module=false ../../tmp/mcp-types/worker-configuration.d.ts && tsc -p tsconfig.json"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["apps/mcp/**/*.ts"]
+      }
+    },
+    "test": {
+      "executor": "@nx/vitest:test",
+      "options": {
+        "config": "apps/mcp/vitest.config.ts"
+      }
+    }
+  }
+}

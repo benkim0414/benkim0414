@@ -173,10 +173,15 @@ describe('continuousDeliveryEvidenceItems', () => {
       ),
     );
 
-    expect(publicFacts).toMatch(/does not verify successful build completion/i);
+    expect(publicFacts).toMatch(
+      /build completion verification before dispatch is absent/i,
+    );
     expect(publicFacts).toMatch(/automated rollback.*absent/i);
     expect(publicFacts).toMatch(/progressive delivery.*absent/i);
     expect(publicFacts).toMatch(/partial coverage/i);
+    expect(publicFacts).toMatch(
+      /production synchronization is performed manually/i,
+    );
   });
 
   it('keeps approval-gated deployment facts affirmative and public-safe', () => {

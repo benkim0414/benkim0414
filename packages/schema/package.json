@@ -1,0 +1,14 @@
+{
+  "name": "@benkim0414/schema",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./d1": "./src/d1/index.ts",
+    "./fixtures": "./src/fixtures/dataset.ts"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  }
+}

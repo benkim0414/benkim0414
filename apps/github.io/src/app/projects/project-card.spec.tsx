@@ -85,7 +85,6 @@ describe('project data', () => {
         { label: 'Renovate' },
       ],
       githubUrl: 'https://github.com/benkim0414/homelab',
-      evidenceIds: ['homelab-project'],
       capabilityKeys: [
         'deployment-automation',
         'flexible-infrastructure',
@@ -98,19 +97,6 @@ describe('project data', () => {
 
     expect(skillLabels).not.toEqual(
       expect.arrayContaining(['Kubernetes', 'GitOps', 'Bash', 'mise']),
-    );
-  });
-
-  it('keeps future evidence linkage as optional project metadata', () => {
-    const project = sampleProjects.find(
-      (item) => item.id === 'dotfiles',
-    );
-
-    expect(project?.evidenceIds).toEqual(
-      expect.arrayContaining(['dotfiles-project']),
-    );
-    expect(project?.capabilityKeys).toEqual(
-      expect.arrayContaining(['developer-experience']),
     );
   });
 });
