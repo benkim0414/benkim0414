@@ -9,7 +9,7 @@ import {
   buildAuditStatement,
   buildDeleteStatements,
   buildReorderStatements,
-  buildSnapshotStatement,
+  buildSnapshotStatements,
   buildUpsertStatements,
   readDataset,
   readSnapshot,
@@ -329,7 +329,7 @@ export async function applyDatasetChange(
         : buildReorderStatements(change.collection, change.ids);
   const statements = [
     ...tableStatements,
-    buildSnapshotStatement(nextDataset, etag),
+    ...buildSnapshotStatements(nextDataset, etag),
     buildAuditStatement({
       time: identity.now().toISOString(),
       githubLogin: identity.githubLogin,
