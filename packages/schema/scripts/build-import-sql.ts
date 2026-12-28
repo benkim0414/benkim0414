@@ -6,7 +6,7 @@ import {
 } from '../src/index.ts';
 import {
   buildDatasetInsertStatements,
-  buildSnapshotStatement,
+  buildSnapshotStatements,
   type SqlStatement,
 } from '../src/d1/write.ts';
 import { renderSqlScript } from '../src/d1/render-sql.ts';
@@ -45,7 +45,7 @@ export async function buildImportSql(input: unknown): Promise<ImportSqlResult> {
   const etag = await importEtag(dataset);
   const statements = [
     ...buildDatasetInsertStatements(dataset),
-    buildSnapshotStatement(dataset, etag),
+    ...buildSnapshotStatements(dataset, etag),
   ];
 
   return {
