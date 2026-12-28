@@ -13,8 +13,42 @@ import {
   buildDeleteStatements,
   buildReorderStatements,
   buildSnapshotStatement,
+  buildSnapshotStatements,
   buildUpsertStatements,
 } from './write.ts';
+
+describe('snapshot statements', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it('splits a snapshot that exceeds the D1 statement limit', async () => {
+    const largeDataset = {
+      ...syntheticDataset,
+      padding: 'x'.repeat(250_000),
+    } as typeof syntheticDataset;
+    const statements = buildSnapshotStatements(largeDataset, '"large-etag"');
+
+    expect(statements.length).toBeGreaterThan(1);
+
+    for (const statement of statements) {
+      expect(
+        new TextEncoder().encode(statement.sql).length,
+      ).toBeLessThanOrEqual(100_000);
+      await testDb
+        .prepare(statement.sql)
+        .bind(...statement.params)
+        .run();
+    }
+
+    const snapshot = await readSnapshot(testDb);
+    expect(snapshot?.etag).toBe('"large-etag"');
+    expect(snapshot?.data).toBe(JSON.stringify(largeDataset));
+    expect(() => buildSnapshotStatement(largeDataset, '"large-etag"')).toThrow(
+      /chunk|statement|large/i,
+    );
+  });
+});
 
 describe('D1 write statements', () => {
   beforeEach(async () => {
@@ -24,14 +58,8 @@ describe('D1 write statements', () => {
   it('upserts a record and its link rows', async () => {
     const record = syntheticCollections.skills[0];
 
-    await runStatements(
-      testDb,
-      buildUpsertStatements('skills', record, 0),
-    );
-    await runStatements(
-      testDb,
-      buildUpsertStatements('skills', record, 0),
-    );
+    await runStatements(testDb, buildUpsertStatements('skills', record, 0));
+    await runStatements(testDb, buildUpsertStatements('skills', record, 0));
 
     const dataset = await readDataset(testDb);
     expect(dataset.collections.skills).toStrictEqual([record]);
@@ -65,12 +93,9 @@ describe('D1 write statements', () => {
   });
 
   it('writes and reads the current snapshot row with its raw JSON', async () => {
-    await runStatements(
-      testDb,
-      [
-        buildSnapshotStatement(syntheticDataset, '"fixture-etag"'),
-      ],
-    );
+    await runStatements(testDb, [
+      buildSnapshotStatement(syntheticDataset, '"fixture-etag"'),
+    ]);
 
     const snapshot = await readSnapshot(testDb);
     expect(snapshot).toMatchObject({

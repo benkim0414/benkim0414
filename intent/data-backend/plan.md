@@ -227,6 +227,13 @@ describes. Each commit has one scope.
   is one transaction. The value of 50 in the spec is the subrequest limit.
   A statement takes 100 bound parameters at most, so link-row inserts are
   split.
+- **D1 statement size (R23, R27).** D1 limits one SQL statement to 100,000
+  bytes. The snapshot stays one row, but `buildSnapshotStatements` writes its
+  JSON in chunks of 16,000 code points. The first statement inserts or
+  replaces the row, and later statements concatenate their chunk in the same
+  batch. The import SQL uses the same statements, so every rendered statement
+  stays below the limit. The first remote import exceeded the limit and rolled
+  back. Rerun it after this fix.
 - **Current data fails a rule (concern 11).** Step 4 finds this early, before
   any Worker code exists.
 - **Relational mapping cost (concern 6).** Twelve collections need mappers.

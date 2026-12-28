@@ -25,6 +25,30 @@ export interface AuditEntry {
 }
 
 const maxBoundParameters = 100;
+const snapshotChunkCodePoints = 16_000;
+
+const chunkSnapshotJson = (value: string): string[] => {
+  const chunks: string[] = [];
+  let current = '';
+  let count = 0;
+
+  for (const character of value) {
+    current += character;
+    count += 1;
+
+    if (count >= snapshotChunkCodePoints) {
+      chunks.push(current);
+      current = '';
+      count = 0;
+    }
+  }
+
+  if (current.length > 0 || chunks.length === 0) {
+    chunks.push(current);
+  }
+
+  return chunks;
+};
 
 const valueOrNil = (value: SqlValue | undefined): SqlValue =>
   value === undefined ? null : value;
@@ -175,14 +199,43 @@ export function buildReorderStatements(
   }));
 }
 
+export function buildSnapshotStatements(
+  dataset: Dataset,
+  etag: string,
+): SqlStatement[] {
+  const json = JSON.stringify(dataset);
+
+  if (json === undefined) {
+    throw new Error('The data set must serialize to JSON.');
+  }
+
+  const [firstChunk, ...remainingChunks] = chunkSnapshotJson(json);
+
+  return [
+    {
+      sql: `INSERT INTO snapshots (id, version, etag, data) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET version = excluded.version, etag = excluded.etag, data = excluded.data`,
+      params: [dataset.version, etag, firstChunk],
+    },
+    ...remainingChunks.map((chunk) => ({
+      sql: `UPDATE snapshots SET data = data || ? WHERE id = 1`,
+      params: [chunk],
+    })),
+  ];
+}
+
 export function buildSnapshotStatement(
   dataset: Dataset,
   etag: string,
 ): SqlStatement {
-  return {
-    sql: `INSERT INTO snapshots (id, version, etag, data) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET version = excluded.version, etag = excluded.etag, data = excluded.data`,
-    params: [dataset.version, etag, JSON.stringify(dataset)],
-  };
+  const statements = buildSnapshotStatements(dataset, etag);
+
+  if (statements.length > 1) {
+    throw new Error(
+      `The snapshot needs ${statements.length} D1 statements. Use buildSnapshotStatements so callers write every chunk.`,
+    );
+  }
+
+  return statements[0];
 }
 
 const jsonOrNull = (value: unknown): string | null =>

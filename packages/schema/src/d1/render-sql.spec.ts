@@ -6,7 +6,7 @@ import {
   runStatements,
   testDb,
 } from './mappers/test-helpers.ts';
-import { readDataset } from './read.ts';
+import { readDataset, readSnapshot } from './read.ts';
 import {
   renderSqlScript,
   renderSqlStatement,
@@ -17,6 +17,7 @@ import {
   buildAuditStatement,
   buildDatasetInsertStatements,
   buildSnapshotStatement,
+  buildSnapshotStatements,
   buildUpsertStatements,
 } from './write.ts';
 
@@ -110,6 +111,26 @@ describe('render-sql', () => {
 
     const dataset = await readDataset(testDb);
     expect(dataset.collections.skills).toContainEqual(quotedSkill);
+  });
+
+  it('renders a large snapshot in statements within the D1 limit', async () => {
+    const largeDataset = {
+      ...syntheticDataset,
+      padding: 'x'.repeat(250_000),
+    } as typeof syntheticDataset;
+    const statements = buildSnapshotStatements(largeDataset, '"large-etag"');
+    const rendered = renderSqlStatements(statements);
+
+    expect(statements.length).toBeGreaterThan(1);
+
+    for (const sql of rendered) {
+      expect(new TextEncoder().encode(sql).length).toBeLessThanOrEqual(100_000);
+      await testDb.prepare(sql).run();
+    }
+
+    const snapshot = await readSnapshot(testDb);
+    expect(snapshot?.etag).toBe('"large-etag"');
+    expect(snapshot?.data).toBe(JSON.stringify(largeDataset));
   });
 });
 
