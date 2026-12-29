@@ -1,4 +1,7 @@
 {
   "name": "@benkim0414/github-io",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@benkim0414/schema": "workspace:*"
+  }
 }

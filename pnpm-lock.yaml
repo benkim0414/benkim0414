@@ -223,7 +223,11 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
 
-  apps/github.io: {}
+  apps/github.io:
+    dependencies:
+      '@benkim0414/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
 
   apps/mcp:
     dependencies:
