@@ -3,6 +3,8 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 
+import { renderWithPortfolioData } from '../test-support/render-with-portfolio-data';
+
 import App, { AppProviders, AppRoutes } from './app';
 import { skills } from './skills/skill-list.data';
 
@@ -52,7 +54,7 @@ function LocationProbe() {
 }
 
 function renderAppRoutes(path: string, includeLocation = false) {
-  return render(
+  return renderWithPortfolioData(
     <MemoryRouter initialEntries={[path]}>
       <AppProviders>
         {includeLocation ? <LocationProbe /> : null}
@@ -63,7 +65,7 @@ function renderAppRoutes(path: string, includeLocation = false) {
 }
 
 function renderRootAppRoutes(path: string) {
-  return render(
+  return renderWithPortfolioData(
     <MemoryRouter basename="/" initialEntries={[path]}>
       <AppProviders>
         <AppRoutes />
@@ -104,7 +106,7 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('renders the home route inside the global navigation frame', () => {
+  it('renders the home route inside the global navigation frame', async () => {
     const {
       getAllByTestId,
       getByLabelText,
@@ -112,9 +114,10 @@ describe('App', () => {
       getByText,
       queryByLabelText,
       queryByRole,
+      findByRole,
       queryByText,
     } = render(<App />);
-    const main = getByRole('main', { name: 'Home' });
+    const main = await findByRole('main', { name: 'Home' });
     const navigation = getByRole('navigation', { name: 'Global navigation' });
     const shell = navigation.closest('[data-height="fill"]');
 
@@ -157,8 +160,9 @@ describe('App', () => {
   });
 
   it('navigates from home search to the selected skill page', async () => {
-    const { getByRole, queryByRole } = render(<App />);
+    const { findByRole, getByRole, queryByRole } = render(<App />);
 
+    await findByRole('main', { name: 'Home' });
     fireEvent.click(getByRole('button', { name: 'Search' }));
     fireEvent.change(getByRole('combobox', { name: 'Search' }), {
       target: { value: 'terraform' },
@@ -176,14 +180,28 @@ describe('App', () => {
     expect(queryByRole('main', { name: 'Home' })).toBeNull();
   });
 
-  it('does not render generic navigation or desktop shell content', () => {
-    const { getByRole, queryByLabelText, queryByText } = render(<App />);
+  it('does not render generic navigation or desktop shell content', async () => {
+    const { findByRole, getByRole, queryByLabelText, queryByText } = render(
+      <App />,
+    );
 
+    await findByRole('main', { name: 'Home' });
     expect(getByRole('link', { name: 'Home' })).toBeTruthy();
     expect(queryByLabelText('Primary navigation')).toBeNull();
     expect(queryByText('Generic Layout Skeleton')).toBeNull();
     expect(queryByText('Content Region')).toBeNull();
     expect(queryByText('Footer Region')).toBeNull();
+  });
+});
+
+describe('App before the portfolio data is ready', () => {
+  it('waits for the data before it decides that a skill does not exist', async () => {
+    window.history.replaceState({}, '', '/skills/not-real');
+    const { findByRole, getByRole, queryByRole } = render(<App />);
+
+    expect(getByRole('main', { name: 'Loading portfolio data' })).toBeTruthy();
+    expect(queryByRole('heading', { name: 'Skill not found' })).toBeNull();
+    expect(await findByRole('heading', { name: 'Skill not found' })).toBeTruthy();
   });
 });
 

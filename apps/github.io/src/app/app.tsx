@@ -4,6 +4,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import type { ReactElement, ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
+import { PortfolioDataProvider } from './data/portfolio-data';
 import { GlobalNavigationLayout } from './global-navigation-layout';
 import { RoadmapPage } from './devops-roadmap/roadmap-page';
 import { NotFoundPage } from './not-found-page';
@@ -51,7 +52,9 @@ export function App(): ReactElement {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AppProviders>
-        <AppRoutes />
+        <PortfolioDataProvider>
+          <AppRoutes />
+        </PortfolioDataProvider>
       </AppProviders>
     </BrowserRouter>
   );

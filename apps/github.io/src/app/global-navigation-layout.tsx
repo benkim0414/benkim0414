@@ -11,6 +11,8 @@ import {
   CommandPalette,
   CommandPaletteInput,
 } from '@astryxdesign/core/CommandPalette';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import {
   HomeModernIcon,
@@ -24,6 +26,7 @@ import {
   Layout,
   LayoutContent,
   LayoutHeader,
+  VStack,
 } from '@astryxdesign/core/Layout';
 import { MobileNav } from '@astryxdesign/core/MobileNav';
 import { SideNavItem } from '@astryxdesign/core/SideNav';
@@ -39,6 +42,8 @@ import {
 import { createStaticSource } from '@astryxdesign/core/Typeahead';
 import * as stylex from '@stylexjs/stylex';
 
+import { usePortfolioDataState } from './data/portfolio-data';
+import { PortfolioDataSkeleton } from './data/portfolio-data-skeleton';
 import type { GlobalSearchResult } from './global-search/global-search.types';
 import { createGlobalSearchResults } from './global-search/global-search-results';
 import { kubernetesCertifications } from './certifications/kubernetes-certifications.data';
@@ -114,7 +119,37 @@ const styles = stylex.create({
   },
 });
 
+/** Renders the page only when its data is ready. */
+function PageContent(): ReactElement {
+  const state = usePortfolioDataState();
+
+  switch (state.status) {
+    case 'loading':
+      return <PortfolioDataSkeleton />;
+    case 'error':
+      return (
+        <VStack as="main" minHeight="100vh" padding={4} width="100%">
+          <Banner
+            description="The site could not load its data. Check your connection, then try again."
+            endContent={
+              <Button
+                label="Try again"
+                variant="secondary"
+                onClick={state.retry}
+              />
+            }
+            status="error"
+            title="The portfolio data is not available"
+          />
+        </VStack>
+      );
+    case 'ready':
+      return <Outlet />;
+  }
+}
+
 export function GlobalNavigationLayout(): ReactElement {
+  const isDataReady = usePortfolioDataState().status === 'ready';
   const location = useLocation();
   const navigate = useNavigate();
   const isDesktopNavigation = useMediaQuery(DESKTOP_NAVIGATION_QUERY);
@@ -154,9 +189,9 @@ export function GlobalNavigationLayout(): ReactElement {
       }),
     [searchItems],
   );
-  const mobileSkillLinks = skills.filter((skill) =>
-    skillMatchesQuery(skill, mobileSkillSearch),
-  );
+  const mobileSkillLinks = isDataReady
+    ? skills.filter((skill) => skillMatchesQuery(skill, mobileSkillSearch))
+    : [];
 
   useLayoutEffect(() => {
     if (contentRef.current) {
@@ -205,6 +240,7 @@ export function GlobalNavigationLayout(): ReactElement {
         <Divider xstyle={styles.mobileNavigationDivider} />
         <TextInput
           hasClear
+          isDisabled={!isDataReady}
           isLabelHidden
           label="Search skills"
           placeholder="Search skills..."
@@ -261,7 +297,7 @@ export function GlobalNavigationLayout(): ReactElement {
             padding={0}
             xstyle={styles.pageContent}
           >
-            <Outlet />
+            <PageContent />
             <GlobalNavigationFooter />
           </LayoutContent>
         }
@@ -314,6 +350,7 @@ export function GlobalNavigationLayout(): ReactElement {
                 <>
                   <IconButton
                     icon={<Icon color="inherit" icon="search" size="sm" />}
+                    isDisabled={!isDataReady}
                     label={SEARCH_LABEL}
                     size="sm"
                     tooltip="Search"
