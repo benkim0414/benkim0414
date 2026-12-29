@@ -120,6 +120,33 @@ describe('MCP write path', () => {
     });
   });
 
+  it('keeps the tables equal to the snapshot after an insert at a position and a delete', async () => {
+    const inserted = await callTool(testDb, 'upsert_record', {
+      collection: 'skills',
+      position: 0,
+      record: { ...syntheticCollections.skills[0], id: 'first' },
+    });
+    expect(inserted.isError).toBe(false);
+
+    const afterInsert = await callTool(testDb, 'validate_dataset', {});
+    expect(afterInsert.json).toMatchObject({
+      valid: true,
+      matchesSnapshot: true,
+    });
+
+    const deleted = await callTool(testDb, 'delete_record', {
+      collection: 'skills',
+      id: 'first',
+    });
+    expect(deleted.isError).toBe(false);
+
+    const afterDelete = await callTool(testDb, 'validate_dataset', {});
+    expect(afterDelete.json).toMatchObject({
+      valid: true,
+      matchesSnapshot: true,
+    });
+  });
+
   it('returns each failed rule and changes nothing for an invalid write (R21, R22)', async () => {
     const beforeSnapshot = await readSnapshot(testDb);
     const beforeDataset = await readDataset(testDb);
