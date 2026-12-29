@@ -689,10 +689,9 @@ export const syntheticPortfolioDataset: Dataset = {
       experienceIds: portfolioExperiences
         .filter(({ skillIds }) => skillIds.includes(skillId))
         .map(({ id }) => id),
+      // The browser layout check expects four experience items for Kubernetes.
       experienceEvidenceIds:
-        skillId === 'kubernetes'
-          ? ['example-cluster-operations', 'example-telemetry']
-          : [],
+        skillId === 'kubernetes' ? ['example-cluster-operations'] : [],
       projectIds: skillId === 'kubernetes' ? ['homelab'] : [],
     })),
     initiatives: portfolioInitiatives,

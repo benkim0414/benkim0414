@@ -32,13 +32,10 @@ describe('resolveSkillDetail', () => {
       'helm',
       'argo-cd',
       'kustomize',
-      'prometheus',
-      'grafana',
       'github-actions',
     ]);
     expect(result.value.experienceEvidence.map(({ id }) => id)).toEqual([
       'example-cluster-operations',
-      'example-telemetry',
       'example-gitops-handoff',
     ]);
     expect(

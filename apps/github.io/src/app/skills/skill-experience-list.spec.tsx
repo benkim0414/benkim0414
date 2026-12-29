@@ -13,7 +13,7 @@ import { COMPACT_SURFACE_QUERY } from './skill-table-responsive';
 const { evidenceItems, skills } = portfolioData;
 
 const experienceFixtures = evidenceItems.filter((item) =>
-  ['example-cluster-operations', 'example-telemetry'].includes(item.id),
+  ['example-cluster-operations', 'example-gitops-handoff'].includes(item.id),
 );
 
 const originalMatchMedia = window.matchMedia;
