@@ -176,6 +176,13 @@ rejected write. `validate_dataset` used 89 to 146 ms. An API snapshot read used
 
 ### PR 2: app (new branch from `main` after the import)
 
+**`packages/schema` (scope `schema`)**
+
+- `src/fixtures/dataset.ts` and its spec: a second, larger synthetic data set,
+  `syntheticPortfolioDataset`. App tests, stories, and local development
+  without an API address use it. The small fixture stays the input of the
+  rule and mapper tests
+
 **`apps/github.io` (scope `github.io`)**
 
 - New `src/app/data/portfolio-data.tsx`: context, provider, `usePortfolioData`
