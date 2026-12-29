@@ -103,6 +103,11 @@ Cloudflare dashboard.
 
 ## 3. Build and apply the one-time import
 
+This import is complete. The app no longer contains the data modules or the
+export and verification tests. To repeat a step of this section or of section 4,
+use a separate worktree at commit `6ebb2d0`, which is the last commit that
+contains them.
+
 From the repository root, export the module data set and render the import SQL:
 
 ```bash
@@ -134,8 +139,9 @@ Run the equality check against the deployed API:
 (cd apps/github.io && DATA_API_URL="$DATA_API_URL" pnpm exec vitest run src/migration/verify-import.spec.ts)
 ```
 
-The test passes only when `/v1/snapshot` equals the module data set. Investigate
-a difference before PR 2 removes the modules.
+The test passes only when `/v1/snapshot` equals the module data set. The last
+check passed before PR 2 removed the modules. After the first MCP write that
+changes a record, a difference is correct.
 
 ## 5. Check MCP writes and CPU time (concern 3)
 
@@ -160,6 +166,44 @@ Set the API address used by later verification and the app work:
 ```bash
 gh variable set DATA_API_URL --body "$DATA_API_URL"
 ```
+
+## Fallback snapshot in a release (R13, R14, R15)
+
+The site loads `/v1/snapshot` from the API. If the API does not give a valid data
+set in 2 seconds, the site loads `/data/snapshot.json` from its own origin.
+
+`Release github.io` makes this file for each new release:
+
+1. `scripts/github-io-data-snapshot.mjs` downloads the snapshot from the
+   repository variable `DATA_API_URL` and validates it with the shared rules.
+2. The release build includes the file and the API address. The build stops if
+   one of them is missing.
+3. The workflow takes `data/snapshot.json` from the release archive and attaches
+   it to the GitHub Release as `snapshot.json`.
+
+If the download fails or the snapshot is not valid, the release stops before the
+build. Correct the API or the record, then run the workflow again. A recovery run
+uses the saved archive and does not download a new snapshot.
+
+A data change does not start a release. The live site shows the change after a
+reload, but the fallback snapshot stays at the data of the last release.
+
+To make a release build locally:
+
+```bash
+DATA_API_URL="$DATA_API_URL" node scripts/github-io-data-snapshot.mjs
+APP_RELEASE=true APP_VERSION=0.0.0 VITE_DATA_API_URL="$DATA_API_URL" \
+  pnpm nx build github.io --skip-nx-cache
+```
+
+Git ignores `apps/github.io/public/data/`. Without `VITE_DATA_API_URL`, local
+development and tests use the synthetic data set of `packages/schema`.
+
+### Restore records from a release asset
+
+Use this when the mistake is older than the 7 days of Time Travel. Download
+`snapshot.json` from a GitHub Release, compare it with the current snapshot, and
+correct each record through the MCP tools.
 
 ## Restore D1 with Time Travel (R16)
 
@@ -224,7 +268,8 @@ approval before running it.
    `validate_dataset` must report no difference between the tables and the
    restored snapshot. The audit log must end at the expected write for the
    restore point.
-4. If the restore point is the initial import, rerun the import equality check:
+4. If the restore point is the initial import, rerun the import equality check
+   from the worktree at commit `6ebb2d0`:
 
    ```bash
    (cd apps/github.io && DATA_API_URL="$DATA_API_URL" pnpm exec vitest run src/migration/verify-import.spec.ts)
