@@ -4,9 +4,9 @@ import { CertificationCitation } from './certification-citation';
 
 const certificateUrl = 'https://example.com/certificate.pdf';
 const ckaMetadata = {
-  id: 'LF-assbyzy17c',
+  id: 'LF-example-cka',
   name: 'Certified Kubernetes Administrator',
-  completedAt: '2025-04-20',
+  completedAt: '2025-02-20',
 } as const;
 
 describe('CertificationCitation', () => {
@@ -74,9 +74,9 @@ describe('CertificationCitation', () => {
       Array.from(hoverCard.querySelectorAll('dd'), (item) => item.textContent),
     ).toEqual([
       'Certified Kubernetes Administrator',
-      'LF-assbyzy17c',
+      'LF-example-cka',
       'Active',
-      'Apr 20, 2025',
+      'Feb 20, 2025',
     ]);
   });
 

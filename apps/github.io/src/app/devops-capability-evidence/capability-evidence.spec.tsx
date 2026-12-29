@@ -308,7 +308,7 @@ describe('CapabilityEvidence', () => {
           certificationMetadata: {
             id: 'LF-example-cka',
             name: 'Certified Kubernetes Administrator',
-            completedAt: '2025-04-20',
+            completedAt: '2025-02-20',
           },
           endDate: '2099-01-01T00:00:00+00:00',
           label: 'CKA',

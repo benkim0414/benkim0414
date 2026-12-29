@@ -17,9 +17,9 @@ export const Active: Story = {
     currentDate: new Date('2026-07-23T00:00:00+10:00'),
     expiresAt: '2027-04-20T10:00:00+10:00',
     metadata: {
-      id: 'LF-assbyzy17c',
+      id: 'LF-example-cka',
       name: 'Certified Kubernetes Administrator',
-      completedAt: '2025-04-20',
+      completedAt: '2025-02-20',
     },
     skills: ['Kubernetes'],
     title: 'CKA',
@@ -33,9 +33,9 @@ export const Expired: Story = {
     currentDate: new Date('2029-01-01T00:00:00+11:00'),
     expiresAt: '2027-04-20T10:00:00+10:00',
     metadata: {
-      id: 'LF-assbyzy17c',
+      id: 'LF-example-cka',
       name: 'Certified Kubernetes Administrator',
-      completedAt: '2025-04-20',
+      completedAt: '2025-02-20',
     },
     skills: ['Kubernetes'],
     title: 'CKA',
@@ -49,7 +49,7 @@ export const MultipleSkills: Story = {
     currentDate: new Date('2026-07-23T00:00:00+10:00'),
     expiresAt: '2028-02-25T11:00:00+11:00',
     metadata: {
-      id: 'LF-kyh6ajhr7y',
+      id: 'LF-example-kcna',
       name: 'Certified Kubernetes Application Developer',
       completedAt: '2026-02-25',
     },
