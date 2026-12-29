@@ -1,13 +1,13 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { derivePortfolioData } from '../data/derive';
 import { ProjectCard } from './project-card';
-import { sampleProjects } from './project-list.data';
 import type { Project } from './project-list.types';
 
-const baseProject = sampleProjects[0];
-const homelabProject = sampleProjects.find(
-  (project) => project.id === 'homelab',
-);
+const { projects } = derivePortfolioData(syntheticPortfolioDataset);
+const [baseProject] = projects;
+const homelabProject = projects.find((project) => project.id === 'homelab');
 
 if (!homelabProject) {
   throw new Error('Homelab project fixture is required for its visual story.');
