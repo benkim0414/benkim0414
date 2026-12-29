@@ -4,14 +4,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 
+import { usePortfolioData } from '../data/portfolio-data';
 import { DoraCapabilityCard } from '../devops-capability-evidence/dora-capability-card';
-import { doraCapabilityDescriptions } from '../devops-capability-evidence/dora-capability-card.evidence';
-import {
-  curatedDevOpsCapabilityRadarScores,
-  devOpsCapabilityEvidenceItems,
-  doraCapabilityDefinitions,
-} from '../devops-capability-evidence/devops-capability-evidence.data';
-import { highlightedSkills as defaultHighlightedSkills } from '../skills/skill-list.data';
 import { SkillCarousel } from '../skills/skill-carousel';
 import { HomeGreeting } from './home-greeting';
 import { DoraCapabilityMasonry } from './dora-capability-masonry';
@@ -22,8 +16,15 @@ export interface HomePageProps {
 }
 
 export function HomePage({
-  highlightedSkills = defaultHighlightedSkills,
+  highlightedSkills: suppliedSkills,
 }: HomePageProps): ReactElement {
+  const {
+    capabilities,
+    capabilityScores,
+    evidenceItems,
+    highlightedSkills: portfolioSkills,
+  } = usePortfolioData();
+
   return (
     <VStack aria-label="Home" as="main">
       <VStack paddingBlock={4} paddingInline={4}>
@@ -42,7 +43,7 @@ export function HomePage({
           ariaLabel="Highlighted skills"
           emptyMessage="No highlighted skills have been supplied."
           padding={4}
-          skills={highlightedSkills}
+          skills={suppliedSkills ?? portfolioSkills}
           variant="compact"
         />
         <HStack hAlign="end" paddingInline={4}>
@@ -69,13 +70,13 @@ export function HomePage({
           title="About DORA capabilities"
         />
         <DoraCapabilityMasonry>
-          {doraCapabilityDefinitions.map((capability) => (
+          {capabilities.map((capability) => (
             <DoraCapabilityCard
               capability={capability}
-              description={doraCapabilityDescriptions[capability.key]}
-              evidence={devOpsCapabilityEvidenceItems}
+              description={capability.description}
+              evidence={evidenceItems}
               key={capability.key}
-              scores={curatedDevOpsCapabilityRadarScores}
+              scores={capabilityScores}
             />
           ))}
         </DoraCapabilityMasonry>
