@@ -5,7 +5,8 @@ import { spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import type { ReactElement } from 'react';
 
 import { CertificationCitation } from '../certifications/certification-citation';
-import { skills } from '../skills/skill-list.data';
+import { usePortfolioData } from '../data/portfolio-data';
+import type { Skill } from '../skills/skill-list.types';
 import { getSkillDetailPathForSkillName } from '../skills/skill-route';
 import { SkillToken } from '../skills/skill-token';
 import {
@@ -43,6 +44,7 @@ function evidenceAriaLabel(evidence: CapabilityEvidenceItem, label: string) {
 export function SkillEvidenceToken({
   evidence,
 }: EvidenceLeafProps): ReactElement {
+  const { skills } = usePortfolioData();
   const iconData = getCapabilityEvidenceIconData(evidence);
   const label = getCapabilityEvidenceLabel(evidence);
 
@@ -52,7 +54,7 @@ export function SkillEvidenceToken({
         brandLabel={
           iconData?.kind === 'brand' ? iconData.brand.name : undefined
         }
-        href={getSkillEvidenceDetailPath(evidence, label, iconData)}
+        href={getSkillEvidenceDetailPath(evidence, label, iconData, skills)}
         label={label}
         variant="neutral"
       />
@@ -64,6 +66,7 @@ function getSkillEvidenceDetailPath(
   evidence: CapabilityEvidenceItem,
   label: string,
   iconData: ReturnType<typeof getCapabilityEvidenceIconData>,
+  skills: readonly Skill[],
 ): string | undefined {
   const detailPathCandidates = [
     label,

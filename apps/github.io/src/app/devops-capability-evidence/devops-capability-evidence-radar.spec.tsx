@@ -1,16 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { radarClasses } from '@mui/x-charts/RadarChart';
 
-import { curatedDevOpsCapabilityRadarScores } from './devops-capability-evidence.data';
+import { portfolioData } from '../../test-support/render-with-portfolio-data';
 import { DevOpsCapabilityEvidenceRadar } from './devops-capability-evidence-radar';
 import type { DoraCapabilityScore } from './devops-capability-evidence.types';
 
 describe('DevOpsCapabilityEvidenceRadar', () => {
-  it('renders curated DevOps capability axes as a visual-only chart with an accessible summary', () => {
+  it('renders the DevOps capability axes as a visual-only chart with an accessible summary', () => {
     const { container } = render(
-      <DevOpsCapabilityEvidenceRadar
-        scores={curatedDevOpsCapabilityRadarScores}
-      />,
+      <DevOpsCapabilityEvidenceRadar scores={portfolioData.capabilityScores} />,
     );
 
     for (const label of [
@@ -33,12 +31,9 @@ describe('DevOpsCapabilityEvidenceRadar', () => {
     expect(screen.queryByText('Pervasive Security')).toBeNull();
     expect(
       screen.getByText(
-        /Versioning 4.5 of 5, Trunk 3.5 of 5, CI 3.5 of 5, Tests 3.5 of 5, Security 3.5 of 5, Delivery 3.5 of 5, Deploys 3 of 5, Infrastructure 3.5 of 5, Observability 3 of 5, Docs 3 of 5/,
+        /Delivery 2.5 of 5, Deploys 2.5 of 5, CI 2 of 5, Tests 2 of 5, Observability 1 of 5, Infrastructure 1.5 of 5, Security 0.5 of 5, Trunk 0.5 of 5, Docs 0.5 of 5, Versioning 3.5 of 5/,
       ),
     ).toBeTruthy();
-    expect(
-      curatedDevOpsCapabilityRadarScores.some((score) => score.score === 5),
-    ).toBe(false);
 
     const chart = container.querySelector('[aria-hidden="true"]');
 
@@ -47,9 +42,9 @@ describe('DevOpsCapabilityEvidenceRadar', () => {
     const gridDividerSelector = `.${radarClasses.gridDivider}`;
 
     expect(container.querySelectorAll(gridDividerSelector)).toHaveLength(10);
-    expect(container.querySelectorAll(`path${gridDividerSelector}`)).toHaveLength(
-      10,
-    );
+    expect(
+      container.querySelectorAll(`path${gridDividerSelector}`),
+    ).toHaveLength(10);
     expect(
       container.querySelectorAll(`circle${gridDividerSelector}`),
     ).toHaveLength(0);

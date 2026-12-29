@@ -4,13 +4,10 @@ import type {
   DoraCapabilityScore,
   EvidenceType,
 } from './devops-capability-evidence.types';
-import { doraCapabilityDescriptions } from './dora-capability-card.data';
 import type {
   DoraCapabilityCardEvidenceGroup,
   DoraCapabilityCardEvidenceRow,
 } from './dora-capability-card.types';
-
-export { doraCapabilityDescriptions };
 
 export function getDoraCapabilityCardEvidenceSummary(
   capabilityKey: DoraCapabilityKey,
