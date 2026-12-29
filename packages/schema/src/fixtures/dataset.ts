@@ -515,6 +515,7 @@ const portfolioCertificationEvidence: readonly Evidence[] =
   portfolioCertifications.map((certification) => ({
     id: `example-${certification.id}-certification`,
     title: certification.title,
+    label: certification.title,
     type: 'certification',
     capabilityKeys: ['flexible-infrastructure'],
     date: certification.metadata.completedAt,
@@ -533,6 +534,7 @@ const portfolioOtherEvidence: readonly Evidence[] = [
   {
     id: 'example-homelab',
     title: 'Example homelab',
+    label: 'Homelab',
     type: 'project',
     capabilityKeys: ['flexible-infrastructure'],
     summary: 'Synthetic homelab project.',
