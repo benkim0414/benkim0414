@@ -50,9 +50,81 @@ describe('snapshot statements', () => {
   });
 });
 
+describe('snapshot chunks', () => {
+  it('never splits a surrogate pair and keeps each chunk small', () => {
+    // One leading character moves each emoji across an even chunk boundary.
+    const dataset = {
+      ...syntheticDataset,
+      padding: `x${'\u{1F600}'.repeat(40_000)}`,
+    } as typeof syntheticDataset;
+
+    for (const offset of ['', 'x']) {
+      const shifted = { ...dataset, offset } as typeof syntheticDataset;
+      const chunks = buildSnapshotStatements(shifted, '"etag"').map(
+        (statement, index) => String(statement.params[index === 0 ? 2 : 0]),
+      );
+
+      expect(chunks.join('')).toBe(JSON.stringify(shifted));
+      for (const chunk of chunks) {
+        // A lone surrogate does not survive the UTF-8 encoding.
+        expect(new TextDecoder().decode(new TextEncoder().encode(chunk))).toBe(
+          chunk,
+        );
+        expect(chunk.length).toBeLessThanOrEqual(16_000);
+      }
+    }
+  });
+});
+
 describe('D1 write statements', () => {
   beforeEach(async () => {
     await resetDatabase();
+  });
+
+  describe('table positions', () => {
+    const skill = (id: string) => ({ ...syntheticCollections.skills[0], id });
+    const upsert = (id: string, position: number) =>
+      runStatements(
+        testDb,
+        buildUpsertStatements('skills', skill(id), position),
+      );
+    const positions = async () => {
+      const result = await testDb
+        .prepare('SELECT id, position FROM skills ORDER BY position, rowid')
+        .all<{ id: string; position: number }>();
+
+      return result.results.map((row) => [row.id, row.position]);
+    };
+
+    beforeEach(async () => {
+      await upsert('a', 0);
+      await upsert('b', 1);
+      await upsert('c', 2);
+    });
+
+    it.each([
+      ['inserts at the start', 'new', 0, ['new', 'a', 'b', 'c']],
+      ['inserts in the middle', 'new', 1, ['a', 'new', 'b', 'c']],
+      ['appends at the end', 'new', 3, ['a', 'b', 'c', 'new']],
+      ['moves a record up', 'c', 0, ['c', 'a', 'b']],
+      ['moves a record down', 'a', 2, ['b', 'c', 'a']],
+      ['replaces a record in place', 'b', 1, ['a', 'b', 'c']],
+    ])('%s', async (_name, id, position, expected) => {
+      await upsert(id, position);
+
+      await expect(positions()).resolves.toEqual(
+        expected.map((expectedId, index) => [expectedId, index]),
+      );
+    });
+
+    it('closes the gap after a delete', async () => {
+      await runStatements(testDb, buildDeleteStatements('skills', 'a'));
+
+      await expect(positions()).resolves.toEqual([
+        ['b', 0],
+        ['c', 1],
+      ]);
+    });
   });
 
   it('upserts a record and its link rows', async () => {

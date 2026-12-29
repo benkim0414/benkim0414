@@ -82,10 +82,9 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
           details_initiative_label: details?.initiative.label ?? null,
           details_period_started_at: details?.period.startedAt ?? null,
           details_period_ended_at: details?.period.endedAt ?? null,
-          has_technologies: booleanValue(
-            record.technologies !== undefined,
-          ),
+          has_technologies: booleanValue(record.technologies !== undefined),
           learning_kind: record.learningKind ?? null,
+          proof_url: record.proofUrl ?? null,
           has_supporting_evidence_ids: booleanValue(
             record.supportingEvidenceIds !== undefined,
           ),
@@ -125,13 +124,13 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
         position: index,
         fact,
       })),
-      evidence_supporting_evidence: (
-        record.supportingEvidenceIds ?? []
-      ).map((supportingEvidenceId, index) => ({
-        evidence_id: record.id,
-        position: index,
-        supporting_evidence_id: supportingEvidenceId,
-      })),
+      evidence_supporting_evidence: (record.supportingEvidenceIds ?? []).map(
+        (supportingEvidenceId, index) => ({
+          evidence_id: record.id,
+          position: index,
+          supporting_evidence_id: supportingEvidenceId,
+        }),
+      ),
     };
 
     return rowSet;
@@ -141,10 +140,7 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
     const technologyRows = rowsFor(rows, 'evidence_technologies');
     const metricRows = rowsFor(rows, 'evidence_metrics');
     const factRows = rowsFor(rows, 'evidence_facts');
-    const supportingRows = rowsFor(
-      rows,
-      'evidence_supporting_evidence',
-    );
+    const supportingRows = rowsFor(rows, 'evidence_supporting_evidence');
 
     return byPosition(rowsFor(rows, 'evidence')).map((row) => {
       const id = text(row, 'id');
@@ -155,6 +151,7 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
       const issuer = optionalText(row, 'issuer');
       const organization = optionalText(row, 'organization');
       const learningKind = optionalText(row, 'learning_kind');
+      const proofUrl = optionalText(row, 'proof_url');
       const isSensitive = row.is_sensitive;
       const evidence: Evidence = {
         id,
@@ -176,10 +173,7 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
               certificationMetadata: {
                 id: text(row, 'certification_metadata_id'),
                 name: text(row, 'certification_metadata_name'),
-                completedAt: text(
-                  row,
-                  'certification_metadata_completed_at',
-                ),
+                completedAt: text(row, 'certification_metadata_completed_at'),
               },
             }
           : {}),
@@ -190,22 +184,15 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
           ? {
               details: {
                 initiative: {
-                  id: text(
-                    row,
-                    'details_initiative_id',
-                  ) as Initiative['id'],
+                  id: text(row, 'details_initiative_id') as Initiative['id'],
                   label: text(row, 'details_initiative_label'),
                 },
                 period: {
                   startedAt: text(row, 'details_period_started_at'),
-                  ...(optionalText(row, 'details_period_ended_at') ===
-                  undefined
+                  ...(optionalText(row, 'details_period_ended_at') === undefined
                     ? {}
                     : {
-                        endedAt: optionalText(
-                          row,
-                          'details_period_ended_at',
-                        ),
+                        endedAt: optionalText(row, 'details_period_ended_at'),
                       }),
                 },
                 metrics: relatedRows(metricRows, id).map(metricFromRow),
@@ -225,9 +212,9 @@ export const evidenceMapper: CollectionMapper<Evidence> = {
         ...(learningKind === undefined
           ? {}
           : {
-              learningKind:
-                learningKind as Evidence['learningKind'],
+              learningKind: learningKind as Evidence['learningKind'],
             }),
+        ...(proofUrl === undefined ? {} : { proofUrl }),
         isPublic: flag(row, 'is_public'),
         ...(isSensitive === null || isSensitive === undefined
           ? {}

@@ -1,6 +1,7 @@
 import {
   getCollectionDefinition,
-  validateDataset,
+  validateDatasetRules,
+  validateRecord,
   type CollectionName,
   type Dataset,
   type DatasetViolation,
@@ -267,6 +268,18 @@ export async function applyDatasetChange(
   identity: WriteIdentity,
   change: DatasetChange,
 ): Promise<WriteResult> {
+  let upsertRecord: Readonly<Record<string, unknown>> | undefined;
+
+  if (change.type === 'upsert') {
+    const parsed = validateRecord(change.collection, change.record);
+
+    if (!parsed.ok) {
+      return parsed;
+    }
+
+    upsertRecord = parsed.record;
+  }
+
   const current = await loadCurrentDataset(db);
   let nextDataset: Dataset;
   let recordId: string;
@@ -278,13 +291,13 @@ export async function applyDatasetChange(
     const applied = applyUpsert(
       current,
       change.collection,
-      change.record,
+      upsertRecord,
       change.position,
     );
     nextDataset = applied.dataset;
-    recordId = recordIdOf(change.collection, change.record);
+    recordId = recordIdOf(change.collection, upsertRecord);
     recordBefore = applied.recordBefore;
-    recordAfter = change.record;
+    recordAfter = upsertRecord;
     upsertPosition = applied.position;
   } else if (change.type === 'delete') {
     const applied = applyDelete(current, change.collection, change.id);
@@ -310,7 +323,9 @@ export async function applyDatasetChange(
     recordAfter = applied.recordAfter;
   }
 
-  const violations = validateDataset(nextDataset);
+  // The stored records passed their schemas when they were written, so a full
+  // schema parse here would only use CPU time. validate_dataset still does one.
+  const violations = validateDatasetRules(nextDataset);
 
   if (violations.length > 0) {
     return { ok: false, violations };
@@ -321,7 +336,7 @@ export async function applyDatasetChange(
     change.type === 'upsert'
       ? buildUpsertStatements(
           change.collection,
-          change.record as CollectionRecord<typeof change.collection>,
+          upsertRecord as CollectionRecord<typeof change.collection>,
           upsertPosition ?? 0,
         )
       : change.type === 'delete'

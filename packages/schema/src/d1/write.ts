@@ -25,26 +25,26 @@ export interface AuditEntry {
 }
 
 const maxBoundParameters = 100;
-const snapshotChunkCodePoints = 16_000;
+const snapshotChunkLength = 16_000;
 
+const isHighSurrogate = (codeUnit: number): boolean =>
+  codeUnit >= 0xd800 && codeUnit <= 0xdbff;
+
+// A UTF-16 code unit is 3 UTF-8 bytes at most, so a chunk is 48,000 bytes at
+// most. That is below the D1 limit of 100,000 bytes for one statement.
 const chunkSnapshotJson = (value: string): string[] => {
   const chunks: string[] = [];
-  let current = '';
-  let count = 0;
+  let start = 0;
 
-  for (const character of value) {
-    current += character;
-    count += 1;
+  while (start < value.length) {
+    let end = Math.min(start + snapshotChunkLength, value.length);
 
-    if (count >= snapshotChunkCodePoints) {
-      chunks.push(current);
-      current = '';
-      count = 0;
+    if (end < value.length && isHighSurrogate(value.charCodeAt(end - 1))) {
+      end -= 1;
     }
-  }
 
-  if (current.length > 0 || chunks.length === 0) {
-    chunks.push(current);
+    chunks.push(value.slice(start, end));
+    start = end;
   }
 
   return chunks;
@@ -113,9 +113,25 @@ const ownerColumnFor = (
   return ownerColumn;
 };
 
-export function buildUpsertStatements<
-  C extends CollectionName,
->(
+// Table positions must equal the record's index in the snapshot. An insert, a
+// move, or a delete changes the index of the other records also.
+const renumberAroundStatement = (
+  mapper: CollectionMapper<unknown>,
+  id: SqlValue,
+  position: number,
+): SqlStatement => ({
+  sql: `UPDATE ${mapper.table} SET position = ranked.n + (ranked.n >= ?) FROM (SELECT ${mapper.primaryKey} AS id, ROW_NUMBER() OVER (ORDER BY position, rowid) - 1 AS n FROM ${mapper.table} WHERE ${mapper.primaryKey} <> ?) AS ranked WHERE ${mapper.table}.${mapper.primaryKey} = ranked.id AND ${mapper.table}.position <> ranked.n + (ranked.n >= ?)`,
+  params: [position, id, position],
+});
+
+const renumberStatement = (
+  mapper: CollectionMapper<unknown>,
+): SqlStatement => ({
+  sql: `UPDATE ${mapper.table} SET position = ranked.n FROM (SELECT ${mapper.primaryKey} AS id, ROW_NUMBER() OVER (ORDER BY position, rowid) - 1 AS n FROM ${mapper.table}) AS ranked WHERE ${mapper.table}.${mapper.primaryKey} = ranked.id AND ${mapper.table}.position <> ranked.n`,
+  params: [],
+});
+
+export function buildUpsertStatements<C extends CollectionName>(
   collection: C,
   record: CollectionRecord<C>,
   position: number,
@@ -145,6 +161,11 @@ export function buildUpsertStatements<
       )}`,
       params: columns.map((column) => valueOrNil(entityRow[column])),
     },
+    renumberAroundStatement(
+      mapper as CollectionMapper<unknown>,
+      valueOrNil(entityRow[mapper.primaryKey]),
+      position,
+    ),
   ];
 
   for (const table of mapper.tables.slice(1)) {
@@ -183,6 +204,7 @@ export function buildDeleteStatements(
     sql: `DELETE FROM ${mapper.table} WHERE ${mapper.primaryKey} = ?`,
     params: [id],
   });
+  statements.push(renumberStatement(mapper));
 
   return statements;
 }
@@ -256,9 +278,7 @@ export function buildAuditStatement(entry: AuditEntry): SqlStatement {
   };
 }
 
-export function buildDatasetInsertStatements(
-  dataset: Dataset,
-): SqlStatement[] {
+export function buildDatasetInsertStatements(dataset: Dataset): SqlStatement[] {
   const entityRows = new Map<string, Row[]>();
   const childRows = new Map<string, Row[]>();
 

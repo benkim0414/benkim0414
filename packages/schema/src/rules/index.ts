@@ -1,4 +1,8 @@
-import { collectionDefinitions } from '../collections.ts';
+import {
+  collectionDefinitions,
+  getCollectionDefinition,
+  type CollectionName,
+} from '../collections.ts';
 import {
   datasetSchema,
   type Dataset,
@@ -85,15 +89,41 @@ const schemaViolation = (
   };
 };
 
-export function validateDataset(input: unknown): DatasetViolation[] {
-  const parsed = datasetSchema.safeParse(input);
+export type RecordValidation =
+  | { readonly ok: true; readonly record: Readonly<Record<string, unknown>> }
+  | { readonly ok: false; readonly violations: readonly DatasetViolation[] };
 
-  if (!parsed.success) {
-    return parsed.error.issues.map((issue) => schemaViolation(input, issue));
+/** Checks one record against its schema. The parsed record has no unknown fields. */
+export function validateRecord(
+  collection: CollectionName,
+  input: unknown,
+): RecordValidation {
+  const { idField, schema } = getCollectionDefinition(collection);
+  const parsed = schema.safeParse(input);
+
+  if (parsed.success) {
+    return { ok: true, record: parsed.data as Record<string, unknown> };
   }
 
-  const dataset: Dataset = parsed.data;
+  const id =
+    input && typeof input === 'object'
+      ? (input as Record<string, unknown>)[idField]
+      : undefined;
 
+  return {
+    ok: false,
+    violations: parsed.error.issues.map((issue) => ({
+      rule: 'schema',
+      collection,
+      recordId: typeof id === 'string' ? id : '$',
+      field: issue.path.map(String).join('.') || '$',
+      message: issue.message,
+    })),
+  };
+}
+
+/** Runs each data set rule. The caller must pass records that match their schema. */
+export function validateDatasetRules(dataset: Dataset): DatasetViolation[] {
   return [
     ...validateReferences(dataset),
     ...validateLinkage(dataset),
@@ -101,4 +131,14 @@ export function validateDataset(input: unknown): DatasetViolation[] {
     ...validatePublicSafety(dataset),
     ...validateShape(dataset),
   ];
+}
+
+export function validateDataset(input: unknown): DatasetViolation[] {
+  const parsed = datasetSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return parsed.error.issues.map((issue) => schemaViolation(input, issue));
+  }
+
+  return validateDatasetRules(parsed.data);
 }
