@@ -3,10 +3,12 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 
-import { renderWithPortfolioData } from '../test-support/render-with-portfolio-data';
+import {
+  portfolioData,
+  renderWithPortfolioData,
+} from '../test-support/render-with-portfolio-data';
 
 import App, { AppProviders, AppRoutes } from './app';
-import { skills } from './skills/skill-list.data';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -101,9 +103,7 @@ describe('App', () => {
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(window.localStorage.getItem('theme-mode')).toBe('light');
-    expect(
-      getByRole('button', { name: 'Switch to dark mode' }),
-    ).toBeTruthy();
+    expect(getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy();
   });
 
   it('renders the home route inside the global navigation frame', async () => {
@@ -201,7 +201,9 @@ describe('App before the portfolio data is ready', () => {
 
     expect(getByRole('main', { name: 'Loading portfolio data' })).toBeTruthy();
     expect(queryByRole('heading', { name: 'Skill not found' })).toBeNull();
-    expect(await findByRole('heading', { name: 'Skill not found' })).toBeTruthy();
+    expect(
+      await findByRole('heading', { name: 'Skill not found' }),
+    ).toBeTruthy();
   });
 });
 
@@ -218,7 +220,9 @@ describe('AppRoutes', () => {
     (path, pageHeading) => {
       const { getByRole, queryByRole } = renderRootAppRoutes(path);
 
-      expect(getByRole('heading', { level: 1, name: pageHeading })).toBeTruthy();
+      expect(
+        getByRole('heading', { level: 1, name: pageHeading }),
+      ).toBeTruthy();
       expect(
         queryByRole('heading', { level: 1, name: 'Skill not found' }),
       ).toBeNull();
@@ -310,9 +314,9 @@ describe('AppRoutes', () => {
       ),
     ).toBeTruthy();
     expect(
-      within(steps[5]).getByRole('link', { name: /Docker/i }).getAttribute(
-        'href',
-      ),
+      within(steps[5])
+        .getByRole('link', { name: /Docker/i })
+        .getAttribute('href'),
     ).toBe('/skills/docker');
 
     expect(within(steps[18]).getByText('completed')).toBeTruthy();
@@ -322,9 +326,9 @@ describe('AppRoutes', () => {
       ),
     ).toBeTruthy();
     expect(
-      within(steps[18]).getByRole('link', { name: 'Amazon ECR' }).getAttribute(
-        'href',
-      ),
+      within(steps[18])
+        .getByRole('link', { name: 'Amazon ECR' })
+        .getAttribute('href'),
     ).toBe('/skills/amazon-ecr');
     expect(
       within(steps[18])
@@ -344,9 +348,7 @@ describe('AppRoutes', () => {
 
     expect(within(steps[21]).getByText('completed')).toBeTruthy();
     expect(within(steps[21]).getByText('Retry')).toBeTruthy();
-    expect(
-      queryByRole('group', { name: 'DevOps roadmap diagram' }),
-    ).toBeNull();
+    expect(queryByRole('group', { name: 'DevOps roadmap diagram' })).toBeNull();
     expect(container.querySelector('.react-flow__viewport')).toBeNull();
   });
 
@@ -393,6 +395,7 @@ describe('AppRoutes', () => {
     const { getByRole } = renderAppRoutes('/skills');
     const main = getByRole('main', { name: 'Skills' });
     const links = within(main).getAllByRole('link');
+    const { skills } = portfolioData;
     const expectedSkills = [...skills].sort((left, right) =>
       left.name.localeCompare(right.name),
     );
@@ -410,9 +413,7 @@ describe('AppRoutes', () => {
     const { getByRole, queryByRole } = renderAppRoutes('/skills/kubernetes');
 
     expect(getByRole('heading', { level: 1, name: 'Kubernetes' })).toBeTruthy();
-    expect(
-      getByRole('heading', { level: 2, name: 'Experience' }),
-    ).toBeTruthy();
+    expect(getByRole('heading', { level: 2, name: 'Experience' })).toBeTruthy();
     expect(
       queryByRole('heading', { level: 2, name: 'In practice' }),
     ).toBeNull();

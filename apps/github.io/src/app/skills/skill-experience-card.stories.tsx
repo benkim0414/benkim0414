@@ -1,8 +1,13 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { experiences } from '../experience/experience.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillExperienceCard } from './skill-experience-card-list';
-import { skills } from './skill-list.data';
+
+const { skills, skillDetailSources } = derivePortfolioData(
+  syntheticPortfolioDataset,
+);
+const { experiences } = skillDetailSources;
 
 const meta: Meta<typeof SkillExperienceCard> = {
   title: 'Components/Skills/Skill Experience Card',
@@ -25,7 +30,7 @@ export const LongWrappingNarrative: Story = {
     experience: {
       ...experiences[0],
       title:
-        'Multi-stage AWS CI/CD delivery pipeline with intentionally long wrapping title',
+        'Example delivery pipeline with an intentionally long title that wraps',
     },
     relevantSkillLabels: [
       ...getRelevantSkillLabels(experiences[0].skillIds),

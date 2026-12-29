@@ -1,13 +1,18 @@
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import { skills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import meta, {
   DesktopTableDetail,
   InteractiveSkillTable,
 } from './skill-table.stories';
+
+const { skills } = portfolioData;
 
 vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),

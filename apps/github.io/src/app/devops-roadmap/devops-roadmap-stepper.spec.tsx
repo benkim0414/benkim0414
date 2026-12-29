@@ -1,9 +1,10 @@
 import { Theme } from '@astryxdesign/core';
 import { LinkProvider } from '@astryxdesign/core/Link';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import { RouterLink } from '../router-link';
 import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
 import { DevOpsRoadmapStepper } from './devops-roadmap-stepper';

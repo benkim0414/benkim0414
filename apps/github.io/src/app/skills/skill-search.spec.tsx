@@ -1,7 +1,10 @@
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import type { PowerSearchFilter } from '@astryxdesign/core/PowerSearch';
 
-import { sampleSkills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { skillCategories } from './skill-list.types';
 import {
   SkillSearch,
@@ -10,10 +13,12 @@ import {
   skillSearchConfig,
 } from './skill-search';
 
+const { skills } = portfolioData;
+
 describe('skillMatchesQuery', () => {
   it('matches by name, any category, and keyword', () => {
-    const kubernetes = sampleSkills.find((skill) => skill.id === 'kubernetes');
-    const terraform = sampleSkills.find((skill) => skill.id === 'terraform');
+    const kubernetes = skills.find((skill) => skill.id === 'kubernetes');
+    const terraform = skills.find((skill) => skill.id === 'terraform');
 
     expect(kubernetes).toBeTruthy();
     expect(terraform).toBeTruthy();
@@ -31,7 +36,7 @@ describe('SkillSearch', () => {
       <SkillSearch
         filters={[]}
         onFiltersChange={() => undefined}
-        resultCount={sampleSkills.length}
+        resultCount={skills.length}
       />,
     );
 
@@ -59,7 +64,7 @@ describe('SkillSearch', () => {
       <SkillSearch
         filters={filters}
         onFiltersChange={onFiltersChange}
-        resultCount={sampleSkills.length}
+        resultCount={skills.length}
       />,
     );
     const search = getByRole('combobox', { name: 'Search skills' });
@@ -106,7 +111,7 @@ describe('structured category filtering', () => {
   });
 
   it('matches a category filter against any skill category', () => {
-    const kubernetes = sampleSkills.find((skill) => skill.id === 'kubernetes');
+    const kubernetes = skills.find((skill) => skill.id === 'kubernetes');
     const filters = [
       {
         field: 'category',
@@ -120,13 +125,13 @@ describe('structured category filtering', () => {
   });
 
   it('applies category filters together with text search', () => {
-    const react = sampleSkills.find((skill) => skill.id === 'react');
-    const terraform = sampleSkills.find((skill) => skill.id === 'terraform');
+    const react = skills.find((skill) => skill.id === 'react');
+    const terraform = skills.find((skill) => skill.id === 'terraform');
     const filters = [
       {
         field: 'query',
         operator: 'contains',
-        value: { type: 'string' as const, value: 'frontend' },
+        value: { type: 'string' as const, value: 'interface' },
       },
       {
         field: 'category',

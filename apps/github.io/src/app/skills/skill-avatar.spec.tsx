@@ -1,9 +1,14 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 
-import { sampleSkills, skills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillAvatar } from './skill-avatar';
+
+const { skills } = portfolioData;
 
 function svgContent(source: string | null | undefined) {
   expect(source).toBeTruthy();
@@ -13,7 +18,7 @@ function svgContent(source: string | null | undefined) {
 
 describe('SkillAvatar', () => {
   it('renders a bundled logo source and falls back to initials when unavailable', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 
@@ -34,7 +39,7 @@ describe('SkillAvatar', () => {
 
   it('uses initials when the icon slug has no bundled logo', () => {
     const skill = {
-      ...sampleSkills[0],
+      ...skills[0],
       iconSlug: 'missing-logo',
       name: 'Unknown Skill',
     };
@@ -45,7 +50,7 @@ describe('SkillAvatar', () => {
   });
 
   it('uses official Simple Icons art for Kubernetes', () => {
-    const kubernetes = sampleSkills.find((skill) => skill.id === 'kubernetes');
+    const kubernetes = skills.find((skill) => skill.id === 'kubernetes');
 
     expect(kubernetes).toBeTruthy();
 
@@ -59,10 +64,8 @@ describe('SkillAvatar', () => {
   });
 
   it('uses official Simple Icons art for Nx and GitHub Actions', () => {
-    const nx = sampleSkills.find((skill) => skill.id === 'nx');
-    const githubActions = sampleSkills.find(
-      (skill) => skill.id === 'github-actions',
-    );
+    const nx = skills.find((skill) => skill.id === 'nx');
+    const githubActions = skills.find((skill) => skill.id === 'github-actions');
 
     expect(nx).toBeTruthy();
     expect(githubActions).toBeTruthy();
@@ -125,9 +128,9 @@ describe('SkillAvatar', () => {
   });
 
   it('uses official Simple Icons art for new local tool skills', () => {
-    const claudeCode = sampleSkills.find((skill) => skill.id === 'claude-code');
-    const neovim = sampleSkills.find((skill) => skill.id === 'neovim');
-    const tmux = sampleSkills.find((skill) => skill.id === 'tmux');
+    const claudeCode = skills.find((skill) => skill.id === 'claude-code');
+    const neovim = skills.find((skill) => skill.id === 'neovim');
+    const tmux = skills.find((skill) => skill.id === 'tmux');
 
     expect(claudeCode).toBeTruthy();
     expect(neovim).toBeTruthy();
@@ -167,7 +170,7 @@ describe('SkillAvatar', () => {
   });
 
   it('lets Astryx Avatar own image sizing inside the circular mask', () => {
-    const nx = sampleSkills.find((skill) => skill.id === 'nx');
+    const nx = skills.find((skill) => skill.id === 'nx');
 
     expect(nx).toBeTruthy();
 
@@ -181,7 +184,7 @@ describe('SkillAvatar', () => {
   });
 
   it('uses the documented 48px Astryx avatar size by default', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 

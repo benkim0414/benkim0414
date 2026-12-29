@@ -1,11 +1,11 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { VStack } from '@astryxdesign/core/Layout';
 import { useRef, useState } from 'react';
 import { userEvent } from 'storybook/test';
 
+import { derivePortfolioData } from '../data/derive';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skillDetailSources } from './skill-detail-sources';
-import { skills } from './skill-list.data';
 import type { Skill, SkillCategory } from './skill-list.types';
 import { SkillTableDetailLayout } from './skill-table-detail-layout';
 import {
@@ -15,6 +15,10 @@ import {
   getSkillStoryViewportKey,
 } from './skill-story-match-media';
 import { SkillTable, type SkillRowActivation } from './skill-table';
+
+const { skillDetailSources, skills } = derivePortfolioData(
+  syntheticPortfolioDataset,
+);
 
 export function InteractiveSkillTable({
   skills,

@@ -1,12 +1,17 @@
-import { act, fireEvent, render, within } from '@testing-library/react';
+import { act, fireEvent, within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { vi } from 'vitest';
 
-import { skills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import type { Skill } from './skill-list.types';
 import { SkillsPage } from './skills-page';
 import { COMPACT_SURFACE_QUERY, TABLE_QUERY } from './skill-table-responsive';
+
+const { skills } = portfolioData;
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<
@@ -161,7 +166,7 @@ describe('SkillsPage', () => {
     const { getByRole, queryByText } = renderSkillsPage(suppliedSkills);
 
     fireEvent.change(getByRole('textbox', { name: 'Search skills' }), {
-      target: { value: 'reconciliation' },
+      target: { value: 'Argo CD description' },
     });
 
     expect(getByRole('heading', { level: 3, name: 'Argo CD' })).toBeTruthy();
@@ -182,7 +187,7 @@ describe('SkillsPage', () => {
     const { getByRole, queryByText } = renderSkillsPage(suppliedSkills);
 
     fireEvent.change(getByRole('textbox', { name: 'Search skills' }), {
-      target: { value: 'delivery' },
+      target: { value: 'gitops' },
     });
     fireEvent.click(getByRole('button', { name: 'Filter skills' }));
     fireEvent.click(getByRole('checkbox', { name: 'CI/CD' }));
@@ -301,16 +306,16 @@ describe('SkillsPage', () => {
     expect(getByRole('region', { name: 'Kubernetes details' })).toBeTruthy();
     expect(
       within(getByRole('region', { name: 'Kubernetes details' })).getByText(
-        'Cloud-native platform operations',
+        'Synthetic Kubernetes use',
       ),
     ).toBeTruthy();
     expect(
       getByRole('link', {
-        name: /Production Kubernetes platform operations on Amazon EKS/,
+        name: /Example platform operations/,
       }),
     ).toBeTruthy();
     expect(
-      queryByRole('heading', { level: 3, name: 'benkim0414/homelab' }),
+      queryByRole('heading', { level: 3, name: 'example/homelab' }),
     ).toBeNull();
 
     const terraformRow = getByRole('row', { name: /Terraform/ });

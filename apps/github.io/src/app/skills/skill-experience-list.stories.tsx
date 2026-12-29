@@ -1,9 +1,13 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { devOpsCapabilityEvidenceItems } from '../devops-capability-evidence/devops-capability-evidence.data';
+import { derivePortfolioData } from '../data/derive';
 import type { CapabilityEvidenceItem } from '../devops-capability-evidence/devops-capability-evidence.types';
 import { SkillExperienceList } from './skill-experience-list';
-import { skills } from './skill-list.data';
+
+const { evidenceItems, skills } = derivePortfolioData(
+  syntheticPortfolioDataset,
+);
 
 const meta: Meta<typeof SkillExperienceList> = {
   title: 'Components/Skills/Skill Experience List',
@@ -14,8 +18,8 @@ export default meta;
 
 type Story = StoryObj<typeof SkillExperienceList>;
 
-const deploymentExperience = devOpsCapabilityEvidenceItems.find(
-  (item) => item.id === 'github-actions-gitops-handoff',
+const deploymentExperience = evidenceItems.find(
+  (item) => item.id === 'example-gitops-handoff',
 );
 
 if (!deploymentExperience?.details) {
@@ -28,8 +32,8 @@ const multiFactExperience: CapabilityEvidenceItem = {
     ...deploymentExperience.details,
     facts: [
       ...deploymentExperience.details.facts,
-      'Kept deployment manifests reviewable before rollout.',
-      'Carried the same versioned configuration into Argo CD reconciliation.',
+      'A second synthetic outcome.',
+      'A third synthetic outcome with a longer sentence that can wrap.',
     ],
   },
 };

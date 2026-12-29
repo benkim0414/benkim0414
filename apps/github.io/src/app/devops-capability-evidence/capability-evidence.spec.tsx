@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Token } from '@astryxdesign/core/Token';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import { cncfCertificationBadges } from '../certifications/cncf-certification-badges';
 import { CapabilityEvidence } from './capability-evidence';
 import type { CapabilityEvidenceItem } from './devops-capability-evidence.types';

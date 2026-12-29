@@ -1,12 +1,15 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { List } from '@astryxdesign/core/List';
 
-import { sampleSkills } from './skill-list.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillListItem } from './skill-list-item';
 
-const terraform = sampleSkills.find((skill) => skill.id === 'terraform');
-const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+const { skills } = derivePortfolioData(syntheticPortfolioDataset);
+
+const terraform = skills.find((skill) => skill.id === 'terraform');
+const typeScript = skills.find((skill) => skill.id === 'typescript');
 
 const meta: Meta<typeof SkillListItem> = {
   component: SkillListItem,
@@ -26,14 +29,14 @@ function SkillListItemStory(args: ComponentProps<typeof SkillListItem>) {
 
 export const Default: Story = {
   args: {
-    skill: sampleSkills[0],
+    skill: skills[0],
   },
   render: (args) => <SkillListItemStory {...args} />,
 };
 
 export const Infrastructure: Story = {
   args: {
-    skill: terraform ?? sampleSkills[0],
+    skill: terraform ?? skills[0],
   },
   render: (args) => <SkillListItemStory {...args} />,
 };
@@ -41,7 +44,7 @@ export const Infrastructure: Story = {
 export const LongName: Story = {
   args: {
     skill: {
-      ...(typeScript ?? sampleSkills[0]),
+      ...(typeScript ?? skills[0]),
       id: 'long-name',
       name: 'TypeScript and React Component Architecture Governance',
     },

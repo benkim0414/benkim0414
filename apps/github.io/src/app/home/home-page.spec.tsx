@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { vi } from 'vitest';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import { HomePage } from './home-page';
 import { doraCapabilityDescriptions } from '../devops-capability-evidence/dora-capability-card.evidence';
 import { doraCapabilityDefinitions } from '../devops-capability-evidence/devops-capability-evidence.data';

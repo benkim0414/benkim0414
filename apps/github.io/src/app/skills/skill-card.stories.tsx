@@ -1,12 +1,15 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { sampleSkills } from './skill-list.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillCard } from './skill-card';
 
+const { skills } = derivePortfolioData(syntheticPortfolioDataset);
+
 const kubernetes =
-  sampleSkills.find((skill) => skill.id === 'kubernetes') ?? sampleSkills[0];
+  skills.find((skill) => skill.id === 'kubernetes') ?? skills[0];
 const typeScript =
-  sampleSkills.find((skill) => skill.id === 'typescript') ?? sampleSkills[0];
+  skills.find((skill) => skill.id === 'typescript') ?? skills[0];
 
 const meta: Meta<typeof SkillCard> = {
   component: SkillCard,

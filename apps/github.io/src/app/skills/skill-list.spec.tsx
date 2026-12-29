@@ -1,13 +1,18 @@
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { List, ListItem } from '@astryxdesign/core/List';
 
-import { sampleSkills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillList } from './skill-list';
+
+const { skills } = portfolioData;
 
 describe('SkillList', () => {
   it('renders skill rows with category and confidence content', () => {
     const { getAllByText, getByRole, getByText } = render(
-      <SkillList skills={sampleSkills} />,
+      <SkillList skills={skills} />,
     );
 
     expect(getByRole('region', { name: 'Skills' })).toBeTruthy();
@@ -18,7 +23,7 @@ describe('SkillList', () => {
   });
 
   it('does not render search controls', () => {
-    const { queryByRole } = render(<SkillList skills={sampleSkills} />);
+    const { queryByRole } = render(<SkillList skills={skills} />);
 
     expect(queryByRole('combobox', { name: 'Search skills' })).toBeNull();
   });
@@ -36,8 +41,8 @@ describe('SkillList', () => {
   it('uses distinct accessible headings for each instance', () => {
     const { getAllByRole } = render(
       <>
-        <SkillList heading="Frontend skills" skills={sampleSkills} />
-        <SkillList heading="Platform skills" skills={sampleSkills} />
+        <SkillList heading="Frontend skills" skills={skills} />
+        <SkillList heading="Platform skills" skills={skills} />
       </>,
     );
 
@@ -49,7 +54,7 @@ describe('SkillList', () => {
 
   it('does not render a visible heading inside the list region', () => {
     const { getByRole, queryByRole } = render(
-      <SkillList heading="Skills" skills={sampleSkills} />,
+      <SkillList heading="Skills" skills={skills} />,
     );
 
     const region = getByRole('region', { name: 'Skills' });
@@ -61,7 +66,7 @@ describe('SkillList', () => {
   });
 
   it('resolves a semantic link for each skill when requested', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 
@@ -81,7 +86,7 @@ describe('SkillList', () => {
       <>
         <SkillList
           getSkillHref={(skill) => `/skills/${skill.id}`}
-          skills={sampleSkills.slice(0, 2)}
+          skills={skills.slice(0, 2)}
         />
         <List
           className="w-full"

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import type { Experience } from '../experience/experience.types';
 import type { Skill } from './skill-list.types';
 import {
@@ -59,11 +60,7 @@ afterEach(() => {
 
 function setCompactSurface(isCompact: boolean): void {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches:
-      query ===
-      COMPACT_SURFACE_QUERY
-        ? isCompact
-        : false,
+    matches: query === COMPACT_SURFACE_QUERY ? isCompact : false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -104,7 +101,9 @@ describe('SkillExperienceCard', () => {
     expect(screen.getByText('Relevant skills').parentElement?.textContent).toBe(
       'Relevant skills',
     );
-    expect(disclosure.closest('.astryx-card')?.querySelectorAll('.astryx-badge')).toHaveLength(0);
+    expect(
+      disclosure.closest('.astryx-card')?.querySelectorAll('.astryx-badge'),
+    ).toHaveLength(0);
   });
 
   it('starts expanded on a non-compact surface', () => {
@@ -176,9 +175,7 @@ describe('SkillExperienceCard', () => {
 
     render(<SkillExperienceCard experience={ciCdExperience} />);
 
-    expect(
-      screen.getByRole('button', { name: 'Highlights 2' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Highlights 2' })).toBeTruthy();
     expect(screen.queryByText('Relevant skills')).toBeNull();
   });
 
@@ -209,9 +206,7 @@ describe('SkillExperienceCard', () => {
 
   it('omits the disclosure when the card has no details', () => {
     render(
-      <SkillExperienceCard
-        experience={{ ...ciCdExperience, narrative: [] }}
-      />,
+      <SkillExperienceCard experience={{ ...ciCdExperience, narrative: [] }} />,
     );
 
     expect(screen.queryByRole('button')).toBeNull();

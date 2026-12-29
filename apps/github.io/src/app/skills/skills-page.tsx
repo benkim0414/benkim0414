@@ -16,11 +16,10 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 
+import { usePortfolioData } from '../data/portfolio-data';
 import { SkillCard } from './skill-card';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skillDetailSources } from './skill-detail-sources';
 import { filterSkills } from './skill-filter';
-import { skills as defaultSkills } from './skill-list.data';
 import {
   skillCategories,
   type Skill,
@@ -35,8 +34,10 @@ export interface SkillsPageProps {
 }
 
 export function SkillsPage({
-  skills = defaultSkills,
+  skills: suppliedSkills,
 }: SkillsPageProps): ReactElement {
+  const { skillDetailSources, skills: portfolioSkills } = usePortfolioData();
+  const skills = suppliedSkills ?? portfolioSkills;
   const [query, setQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<SkillCategory[]>(
     [],

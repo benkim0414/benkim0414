@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import {
   curatedDevOpsCapabilityRadarScores,
   devOpsCapabilityEvidenceItems,

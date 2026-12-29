@@ -1,7 +1,10 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { sampleSkills } from './skill-list.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillSection } from './skill-section';
+
+const { skills } = derivePortfolioData(syntheticPortfolioDataset);
 
 const meta: Meta<typeof SkillSection> = {
   component: SkillSection,
@@ -14,7 +17,7 @@ type Story = StoryObj<typeof SkillSection>;
 export const Default: Story = {
   args: {
     heading: 'Skills',
-    skills: sampleSkills,
+    skills,
   },
 };
 
