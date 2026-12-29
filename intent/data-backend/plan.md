@@ -115,6 +115,23 @@ namespace, and the deploy account API token in `infra/cloudflare/github-io/`.
   `docs/agents/commit-scopes.md`: `infra/cloudflare/github-io/` belongs to the
   existing `github.io` scope
 
+### PR 1 gate fixes (branch `fix/data-backend-gate`)
+
+The owner approved these fixes after gate step 5 found them. They merge and
+deploy before PR 2, because PR 2 removes the data modules.
+
+**Evidence proof URL (R2, scope `schema`)**
+
+The 0001 `evidence` table and its mapper had no `proofUrl` field. Five
+certification records had the value only in the snapshot row, so
+`validate_dataset` reported a difference.
+
+- `packages/schema/migrations/0002_evidence_proof_url.sql` (new): adds the
+  column and copies the values from the snapshot row
+- `packages/schema/src/d1/mappers/evidence.ts` and its spec: maps the field.
+  The spec fails when a new schema field has no mapping
+- `packages/schema/src/d1/migrations.spec.ts` (new): tests the backfill
+
 ### PR 2: app (new branch from `main` after the import)
 
 **`apps/github.io` (scope `github.io`)**
