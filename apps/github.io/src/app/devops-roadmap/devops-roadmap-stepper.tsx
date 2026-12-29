@@ -6,10 +6,9 @@ import * as stylex from '@stylexjs/stylex';
 import type { ReactElement } from 'react';
 
 import { CertificationCitation } from '../certifications/certification-citation';
-import { skills } from '../skills/skill-list.data';
+import { usePortfolioData } from '../data/portfolio-data';
 import { getSkillDetailPathForSkillName } from '../skills/skill-route';
 import { SkillToken } from '../skills/skill-token';
-import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
 import type { DevOpsRoadmapItem } from './devops-roadmap.types';
 
 export interface DevOpsRoadmapStepperProps {
@@ -49,6 +48,7 @@ function hasVisibleEvidence(item: DevOpsRoadmapItem): boolean {
 }
 
 function StepEvidence({ item }: { readonly item: DevOpsRoadmapItem }) {
+  const { skills } = usePortfolioData();
   const evidenceSkillTokens = item.evidenceSkillTokens ?? item.skills ?? [];
 
   return (
@@ -108,8 +108,11 @@ function StepEvidence({ item }: { readonly item: DevOpsRoadmapItem }) {
 
 export function DevOpsRoadmapStepper({
   label = 'DevOps Roadmap',
-  items = devOpsRoadmapSkillInventoryNodes,
+  items: suppliedItems,
 }: DevOpsRoadmapStepperProps): ReactElement {
+  const { roadmapItems } = usePortfolioData();
+  const items = suppliedItems ?? roadmapItems;
+
   return (
     <Stepper
       activeStep={NO_ACTIVE_STEP}

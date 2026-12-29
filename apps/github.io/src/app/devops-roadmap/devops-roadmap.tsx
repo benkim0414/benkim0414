@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ReactFlow, type Edge, type Node } from '@xyflow/react';
 
-import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
+import { usePortfolioData } from '../data/portfolio-data';
 import {
   DEVOPS_ROADMAP_NODE_WIDTH,
   DevOpsRoadmapNode,
@@ -127,9 +127,11 @@ function areTimelineElementsEqual(
 
 export function DevOpsRoadmap({
   ariaLabel = 'DevOps roadmap diagram',
-  items = devOpsRoadmapSkillInventoryNodes,
+  items: suppliedItems,
   isReversed = false,
 }: DevOpsRoadmapProps) {
+  const { roadmapItems } = usePortfolioData();
+  const items = suppliedItems ?? roadmapItems;
   const flowRef = useRef<HTMLDivElement>(null);
   const orderedItems = useMemo(
     () => (isReversed ? [...items].reverse() : [...items]),

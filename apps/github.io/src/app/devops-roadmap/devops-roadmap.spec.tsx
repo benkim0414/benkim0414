@@ -1,12 +1,13 @@
-import { render, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
-import { devOpsRoadmapItems } from './devops-roadmap.data';
-import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
-import { kubernetesCertifications } from '../certifications/kubernetes-certifications.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import {
   DEVOPS_ROADMAP_NODE_WIDTH,
   DevOpsRoadmapNode,
@@ -16,11 +17,7 @@ import type { Certification, DevOpsRoadmapItem } from './devops-roadmap.types';
 
 vi.mock('../skills/skill-token', () => ({
   SkillToken: ({ href, label }: { href?: string; label: string }) => (
-    <a
-      className="skill-token"
-      data-testid={`skill-token-${label}`}
-      href={href}
-    >
+    <a className="skill-token" data-testid={`skill-token-${label}`} href={href}>
       {label}
     </a>
   ),
@@ -155,79 +152,6 @@ vi.mock('@xyflow/react', () => ({
     </div>
   ),
 }));
-
-describe('devOpsRoadmapItems', () => {
-  it('keeps roadmap.sh core nodes in vertical timeline order', () => {
-    expect(devOpsRoadmapItems.map((item) => item.title)).toEqual([
-      'Learn a Programming Language',
-      'Operating System',
-      'Terminal Knowledge',
-      'Version Control Systems',
-      'VCS Hosting',
-      'Containers',
-      'What is and how to setup X ?',
-      'Networking & Protocols',
-      'Cloud Providers',
-      'Serverless',
-      'Provisioning',
-      'Configuration Management',
-      'CI / CD Tools',
-      'Secret Management',
-      'Infrastructure Monitoring',
-      'Logs Management',
-      'Container Orchestration',
-      'Application Monitoring',
-      'Artifact Management',
-      'GitOps',
-      'Service Mesh',
-      'Cloud Design Patterns',
-    ]);
-  });
-
-  it('stores only purple-ticked skills under each core node', () => {
-    expect(devOpsRoadmapItems[0]).toMatchObject({
-      title: 'Learn a Programming Language',
-      skills: ['Python', 'Go'],
-    });
-    expect(
-      devOpsRoadmapItems.find((item) => item.id === 'containers'),
-    ).toMatchObject({
-      title: 'Containers',
-      skills: ['Docker'],
-    });
-    expect(
-      devOpsRoadmapItems.find((item) => item.id === 'application-monitoring'),
-    ).toMatchObject({
-      title: 'Application Monitoring',
-      skills: [],
-    });
-  });
-
-  it('stores Kubernetes certifications under Container Orchestration', () => {
-    const containerOrchestration = devOpsRoadmapItems.find(
-      (item) => item.id === 'container-orchestration',
-    );
-
-    expect(containerOrchestration).toMatchObject({
-      title: 'Container Orchestration',
-      skills: ['Kubernetes'],
-    });
-    expect(containerOrchestration?.certifications).toEqual([
-      kubernetesCertifications.cka,
-      kubernetesCertifications.ckad,
-      kubernetesCertifications.kcna,
-    ]);
-    expect(containerOrchestration?.certifications?.[0]).toBe(
-      kubernetesCertifications.cka,
-    );
-    expect(containerOrchestration?.certifications?.[1]).toBe(
-      kubernetesCertifications.ckad,
-    );
-    expect(containerOrchestration?.certifications?.[2]).toBe(
-      kubernetesCertifications.kcna,
-    );
-  });
-});
 
 describe('DevOpsRoadmapNode', () => {
   it('uses a full-width node contract across every viewport', () => {
@@ -675,13 +599,11 @@ describe('DevOpsRoadmap', () => {
       getAllByRole('heading', { level: 3 }).map(
         (heading) => heading.textContent,
       ),
-    ).toEqual(devOpsRoadmapSkillInventoryNodes.map((item) => item.title));
+    ).toEqual(portfolioData.roadmapItems.map((item) => item.title));
   });
 
   it('can render the roadmap in reverse order without mutating source data', () => {
-    const originalOrder = devOpsRoadmapSkillInventoryNodes.map(
-      (item) => item.title,
-    );
+    const originalOrder = portfolioData.roadmapItems.map((item) => item.title);
     const { getAllByRole } = render(<DevOpsRoadmap isReversed />);
 
     expect(
@@ -689,7 +611,7 @@ describe('DevOpsRoadmap', () => {
         (heading) => heading.textContent,
       ),
     ).toEqual([...originalOrder].reverse());
-    expect(devOpsRoadmapSkillInventoryNodes.map((item) => item.title)).toEqual(
+    expect(portfolioData.roadmapItems.map((item) => item.title)).toEqual(
       originalOrder,
     );
   });

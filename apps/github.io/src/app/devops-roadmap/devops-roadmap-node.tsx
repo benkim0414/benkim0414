@@ -11,7 +11,7 @@ import {
 } from '@astryxdesign/core/theme/tokens.stylex';
 
 import { CertificationCitation } from '../certifications/certification-citation';
-import { skills } from '../skills/skill-list.data';
+import { usePortfolioData } from '../data/portfolio-data';
 import { getSkillDetailPathForSkillName } from '../skills/skill-route';
 import { SkillToken } from '../skills/skill-token';
 import type { DevOpsRoadmapItem } from './devops-roadmap.types';
@@ -63,6 +63,7 @@ const styles = stylex.create({
 });
 
 export function DevOpsRoadmapNode({ item }: DevOpsRoadmapNodeProps) {
+  const { skills } = usePortfolioData();
   const evidenceSkillTokens = item.evidenceSkillTokens ?? item.skills ?? [];
   const coveredRoadmapConcepts = item.coveredRoadmapConcepts ?? [];
   const isDisabled =
