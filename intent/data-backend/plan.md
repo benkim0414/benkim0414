@@ -52,6 +52,12 @@
 - `apps/github.io/src/migration/verify-import.spec.ts`: compares
   `/v1/snapshot` with the module data set when `DATA_API_URL` is set
 
+Step 4 canonicalizes the module data set through `datasetSchema.parse` and a
+JSON round-trip before validation, writing, and the R28 comparison. The raw
+modules contain explicit `undefined` properties and nested skill certification
+ids that the canonical schema omits, so a raw object comparison cannot be the
+R28 gate. `seed.spec.ts` pins the canonical JSON form.
+
 **Approved PR 1 data corrections (scope `github.io`)**
 
 Step 4 found five violations in the current data (concern 11). The coordinator

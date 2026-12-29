@@ -1,5 +1,6 @@
 import {
   DATA_SET_VERSION,
+  datasetSchema,
   type Dataset,
 } from '@benkim0414/schema';
 
@@ -40,7 +41,7 @@ const roadmapNodes = devOpsRoadmapItems.map((item) => {
 });
 
 export function buildDataset(): Dataset {
-  return {
+  const raw = {
     version: DATA_SET_VERSION,
     collections: {
       skills: [...skills],
@@ -69,6 +70,8 @@ export function buildDataset(): Dataset {
       'roadmap-gaps': [...devOpsRoadmapSkillInventoryGaps],
     },
   };
+
+  return JSON.parse(JSON.stringify(datasetSchema.parse(raw))) as Dataset;
 }
 
 export const moduleDataset = buildDataset();
