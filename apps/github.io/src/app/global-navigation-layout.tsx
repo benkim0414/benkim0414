@@ -46,9 +46,6 @@ import { usePortfolioDataState } from './data/portfolio-data';
 import { PortfolioDataSkeleton } from './data/portfolio-data-skeleton';
 import type { GlobalSearchResult } from './global-search/global-search.types';
 import { createGlobalSearchResults } from './global-search/global-search-results';
-import { kubernetesCertifications } from './certifications/kubernetes-certifications.data';
-import { sampleProjects } from './projects/project-list.data';
-import { skills } from './skills/skill-list.data';
 import { skillMatchesQuery } from './skills/skill-search';
 import { GlobalNavigationFooter } from './global-navigation-footer';
 import { useThemeMode } from './theme-mode';
@@ -149,7 +146,9 @@ function PageContent(): ReactElement {
 }
 
 export function GlobalNavigationLayout(): ReactElement {
-  const isDataReady = usePortfolioDataState().status === 'ready';
+  const dataState = usePortfolioDataState();
+  const data = dataState.status === 'ready' ? dataState.data : undefined;
+  const isDataReady = data !== undefined;
   const location = useLocation();
   const navigate = useNavigate();
   const isDesktopNavigation = useMediaQuery(DESKTOP_NAVIGATION_QUERY);
@@ -162,13 +161,8 @@ export function GlobalNavigationLayout(): ReactElement {
   const themeToggleLabel =
     mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
   const results = useMemo(
-    () =>
-      createGlobalSearchResults({
-        certifications: Object.values(kubernetesCertifications),
-        projects: sampleProjects,
-        skills,
-      }),
-    [],
+    () => (data ? createGlobalSearchResults(data) : []),
+    [data],
   );
   const resultById = useMemo(
     () => new Map(results.map((result) => [result.id, result])),
@@ -189,9 +183,10 @@ export function GlobalNavigationLayout(): ReactElement {
       }),
     [searchItems],
   );
-  const mobileSkillLinks = isDataReady
-    ? skills.filter((skill) => skillMatchesQuery(skill, mobileSkillSearch))
-    : [];
+  const mobileSkillLinks =
+    data?.skills.filter((skill) =>
+      skillMatchesQuery(skill, mobileSkillSearch),
+    ) ?? [];
 
   useLayoutEffect(() => {
     if (contentRef.current) {

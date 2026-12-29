@@ -345,7 +345,7 @@ describe('AppRoutes', () => {
   });
 
   it.each([
-    ['description', 'scoped IAM'],
+    ['description', 'Synthetic Terraform description'],
     ['category', 'IaC'],
     ['keyword', 'provisioning'],
   ])(

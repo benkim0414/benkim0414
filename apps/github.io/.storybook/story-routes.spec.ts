@@ -27,7 +27,7 @@ import pageMeta, {
   Skills as SkillsPageStory,
 } from '../src/app/app-routes.stories';
 import { SkillCard } from '../src/app/skills/skill-card';
-import { skills } from '../src/app/skills/skill-list.data';
+import { portfolioData } from '../src/test-support/render-with-portfolio-data';
 import preview from './preview';
 
 vi.mock('@astryxdesign/core/CommandPalette', () => ({
@@ -193,7 +193,7 @@ describe('Storybook preview routing', () => {
   });
 
   it('renders a skill detail page after a card navigates, then resets for another story', async () => {
-    const skill = skills.find(({ id }) => id === 'kubernetes');
+    const skill = portfolioData.skills.find(({ id }) => id === 'kubernetes');
 
     if (!skill) {
       throw new Error('Expected the Kubernetes fixture to exist.');
@@ -356,10 +356,10 @@ describe('Storybook preview routing', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-    fireEvent.click(screen.getByRole('button', { name: 'benkim0414/dotfiles' }));
+    fireEvent.click(screen.getByRole('button', { name: 'example/dotfiles' }));
 
     expect(open).toHaveBeenCalledWith(
-      'https://github.com/benkim0414/dotfiles',
+      'https://example.test/projects/dotfiles',
       '_blank',
       'noopener,noreferrer',
     );
