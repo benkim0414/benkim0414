@@ -56,6 +56,9 @@ Thumbs.db
 .nx/migrate-runs
 
 storybook-static
+
+# fallback snapshot, written by scripts/github-io-data-snapshot.mjs
+/apps/github.io/public/data/
 /apps/github.io/debug-storybook.log
 
 # terraform local providers, plans, and state
