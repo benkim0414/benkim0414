@@ -225,6 +225,12 @@ rejected write. `validate_dataset` used 89 to 146 ms. An API snapshot read used
 - `scripts/github-io-release-workflows.test.mjs`,
   `scripts/test-support/github-io-workflow-boundary.mjs`,
   `scripts/github-io-data-snapshot.test.mjs` (new)
+- `scripts/github-io-release-recovery.test.mjs`: three release assets, and no
+  second download in a recovery
+- `scripts/github-io-build-version.test.mjs`: the release build guard
+- `scripts/github-io-release-config.test.mjs`: the build input
+  `VITE_DATA_API_URL`
+- `package.json`: the snapshot test in `test:release:github.io`
 - `.gitignore`: `apps/github.io/public/data/`
 - `docs/runbooks/data-backend.md`: snapshot and release notes
 

@@ -1,4 +1,5 @@
 /// <reference types='vitest' />
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -12,6 +13,16 @@ const supplied = process.env.APP_VERSION;
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?![\s\S])/;
 if (release && !stableVersion.test(supplied ?? '')) {
   throw new Error('APP_VERSION must be a stable SemVer for release builds');
+}
+
+// A release build without these files or values would show the synthetic data.
+if (release && !/^https:\/\/\S+$/.test(process.env.VITE_DATA_API_URL ?? '')) {
+  throw new Error(
+    'VITE_DATA_API_URL must be an HTTPS address for release builds',
+  );
+}
+if (release && !existsSync(resolve(__dirname, 'public/data/snapshot.json'))) {
+  throw new Error('public/data/snapshot.json must exist for release builds');
 }
 
 const version = release ? supplied : 'dev';

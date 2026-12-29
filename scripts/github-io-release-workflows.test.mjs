@@ -73,7 +73,7 @@ test('only prepares new builds with verified embedded versions', () => {
     /if: steps\.release\.outputs\.action == 'prepare'/,
     /pnpm nx lint github\.io/,
     /pnpm nx test github\.io --run/,
-    /APP_RELEASE=true APP_VERSION="\$VERSION" pnpm nx build github\.io --skip-nx-cache/,
+    /APP_RELEASE=true APP_VERSION="\$VERSION" VITE_DATA_API_URL="\$DATA_API_URL" pnpm nx build github\.io --skip-nx-cache/,
     /Verified footer version v/,
     /tar[^\n]+dist\/apps\/github\.io/,
   ])
@@ -83,6 +83,32 @@ test('only prepares new builds with verified embedded versions', () => {
     step('Verify release files'),
     /verify-record[^\n]+--artifact .*github-io-pages\.tgz/,
   );
+});
+
+test('bundles a new fallback snapshot in each new build only', () => {
+  const build = step('Validate and build release');
+  assert.match(build, /DATA_API_URL: \$\{\{ vars\.DATA_API_URL \}\}/);
+  const command = 'pnpm exec node scripts/github-io-data-snapshot.mjs';
+  assert.equal(
+    workflow.split(command).length,
+    2,
+    'The recovery path must not download a new snapshot',
+  );
+  assert.ok(build.includes(command));
+  assert.ok(build.indexOf('set -euo pipefail') < build.indexOf(command));
+  assert.ok(build.indexOf('pnpm install') < build.indexOf(command));
+  assert.ok(build.indexOf(command) < build.indexOf('pnpm nx build'));
+});
+
+test('publishes the snapshot of the release archive as a release asset', () => {
+  const publish = step('Publish verified release');
+  assert.match(
+    publish,
+    /tar -xzf \.release\/github-io-pages\.tgz [^\n]*\.\/data\/snapshot\.json/,
+  );
+  assert.match(publish, /assets\+=\(snapshot\.json\)/);
+  assert.doesNotMatch(publish, /DATA_API_URL/);
+  assert.doesNotMatch(step('Persist prepared release'), /snapshot\.json/);
 });
 
 test('built-version verification accepts split prefix bundles and rejects nearby versions', async (t) => {

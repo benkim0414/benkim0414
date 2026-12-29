@@ -22,6 +22,7 @@ test('Nx selects only github.io for independent tag-based deployable releases', 
     '...',
     { env: 'APP_RELEASE' },
     { env: 'APP_VERSION' },
+    { env: 'VITE_DATA_API_URL' },
   ]);
   assert.equal(nx.targetDefaults?.build?.inputs, undefined);
   assert.equal((await readJson('apps/github.io/package.json')).private, true);

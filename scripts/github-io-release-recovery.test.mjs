@@ -237,6 +237,7 @@ for (const boundary of [
   'create',
   'upload:github-io-pages.tgz',
   'upload:release-record.json',
+  'upload:snapshot.json',
   'publish',
   'sync',
   'deploy',
@@ -264,7 +265,15 @@ for (const boundary of [
     );
     const published = f.state().releases['github.io@1.0.1'];
     assert.equal(published.isDraft, false);
-    assert.equal(published.assets.length, 2);
+    assert.deepEqual(
+      published.assets.map(({ name }) => name),
+      ['github-io-pages.tgz', 'release-record.json', 'snapshot.json'],
+    );
+    assert.equal(
+      f.state().events.filter((name) => name === 'snapshot').length,
+      1,
+      'Recovery must not download a new snapshot',
+    );
     assert.match(published.body, /fix\(github.io\): accepted fix/);
     assert.doesNotMatch(published.body, /ignored feature/);
     assert.equal(JSON.parse(saved).version, '1.0.1');

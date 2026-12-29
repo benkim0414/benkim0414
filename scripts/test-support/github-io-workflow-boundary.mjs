@@ -3,7 +3,13 @@
 // workflow shell, and Pages synchronization remain real.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 
 const [command, ...args] = process.argv.slice(2);
@@ -55,7 +61,20 @@ if (command === 'git') {
 } else if (command === 'pnpm') {
   if (args[0] === 'install')
     assert.deepEqual(args, ['install', '--frozen-lockfile']);
-  else if (args[0] === 'exec') {
+  else if (args[2] === 'scripts/github-io-data-snapshot.mjs') {
+    // The snapshot script has its own test with a local HTTP server.
+    assert.deepEqual(args, [
+      'exec',
+      'node',
+      'scripts/github-io-data-snapshot.mjs',
+    ]);
+    mkdirSync('apps/github.io/public/data', { recursive: true });
+    writeFileSync(
+      'apps/github.io/public/data/snapshot.json',
+      '{"version":1,"collections":{}}',
+    );
+    event('snapshot');
+  } else if (args[0] === 'exec') {
     // The real Nx boundary has a separate isolated real-Nx integration test.
     assert.deepEqual(args, [
       'exec',
@@ -85,6 +104,12 @@ if (command === 'git') {
       `<footer>v${decision.newVersion}</footer>`,
     );
     writeFileSync('dist/apps/github.io/404.html', '404');
+    // Vite copies the public directory to the build output.
+    mkdirSync('dist/apps/github.io/data', { recursive: true });
+    copyFileSync(
+      'apps/github.io/public/data/snapshot.json',
+      'dist/apps/github.io/data/snapshot.json',
+    );
     event('build');
   }
 } else if (command === 'gh') {
@@ -156,7 +181,7 @@ if (command === 'git') {
       writeFileSync(destination, Buffer.from(asset.bytes, 'base64'));
     } else if (operation === 'edit') {
       assert.ok(args.includes('--draft=false'));
-      assert.equal(state.releases[tag].assets.length, 2);
+      assert.equal(state.releases[tag].assets.length, 3);
       state.releases[tag].isDraft = false;
       event('publish');
     } else throw new Error(`Unexpected release operation ${operation}`);
