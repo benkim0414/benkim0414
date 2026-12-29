@@ -132,6 +132,16 @@ certification records had the value only in the snapshot row, so
   The spec fails when a new schema field has no mapping
 - `packages/schema/src/d1/migrations.spec.ts` (new): tests the backfill
 
+**Table positions (R2, scopes `schema` and `mcp`)**
+
+An insert, a move, or a delete wrote only the position of the changed record.
+The table order could then differ from the snapshot order.
+
+- `packages/schema/src/d1/write.ts` and its spec: one more statement in the
+  same batch numbers the other rows again
+- `apps/mcp/src/write.spec.ts`: `validate_dataset` reports no difference
+  after an insert at a position and after a delete
+
 ### PR 2: app (new branch from `main` after the import)
 
 **`apps/github.io` (scope `github.io`)**
