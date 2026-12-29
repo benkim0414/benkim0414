@@ -1,11 +1,18 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { validateDataset } from '@benkim0414/schema';
-
+import { datasetSchema, validateDataset } from '@benkim0414/schema';
 import { moduleDataset } from './build-dataset';
 
 describe('data backend seed', () => {
+  it('exports canonical JSON that the shared schema preserves', () => {
+    const canonical = JSON.parse(
+      JSON.stringify(datasetSchema.parse(moduleDataset)),
+    );
+
+    expect(moduleDataset).toStrictEqual(canonical);
+  });
+
   it('validates the module data set and writes it when SEED_OUT is set', () => {
     const violations = validateDataset(moduleDataset);
 
@@ -22,10 +29,7 @@ describe('data backend seed', () => {
         workspaceRoot = parent;
       }
 
-      const outputPath = join(
-        workspaceRoot,
-        'tmp/data-backend/seed.json',
-      );
+      const outputPath = join(workspaceRoot, 'tmp/data-backend/seed.json');
 
       mkdirSync(dirname(outputPath), { recursive: true });
       writeFileSync(
