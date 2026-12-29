@@ -142,6 +142,24 @@ The table order could then differ from the snapshot order.
 - `apps/mcp/src/write.spec.ts`: `validate_dataset` reports no difference
   after an insert at a position and after a delete
 
+**CPU time (concern 3, scopes `schema` and `mcp`)**
+
+Gate step 5 measured 35 ms for an `upsert_record` and 46 ms for a
+`delete_record`, above the limit of 10 ms. The write path parsed the complete
+data set with Zod, which this plan did not intend. No rule changes.
+
+- `packages/schema/src/rules/index.ts` and its spec: `validateRecord` parses
+  one record. `validateDatasetRules` runs all data set rules without Zod.
+  `validateDataset` still does both for the import and `validate_dataset`
+- `packages/schema/src/d1/write.ts` and its spec: the snapshot chunks use
+  string slices, not a loop over each character
+- `apps/mcp/src/write.ts` and its spec: a write uses the two functions. It
+  stores the parsed record, so that a field that the schema does not know
+  cannot reach the public snapshot without a rule check (R21)
+
+Repeat gate step 5 after the deploy. If a write is still above the limit, the
+work stops for an owner decision.
+
 ### PR 2: app (new branch from `main` after the import)
 
 **`apps/github.io` (scope `github.io`)**
@@ -262,7 +280,7 @@ describes. Each commit has one scope.
   split.
 - **D1 statement size (R23, R27).** D1 limits one SQL statement to 100,000
   bytes. The snapshot stays one row, but `buildSnapshotStatements` writes its
-  JSON in chunks of 16,000 code points. The first statement inserts or
+  JSON in chunks of 16,000 UTF-16 code units at most. The first statement inserts or
   replaces the row, and later statements concatenate their chunk in the same
   batch. The import SQL uses the same statements, so every rendered statement
   stays below the limit. The first remote import exceeded the limit and rolled

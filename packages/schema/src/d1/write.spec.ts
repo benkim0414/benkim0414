@@ -50,6 +50,32 @@ describe('snapshot statements', () => {
   });
 });
 
+describe('snapshot chunks', () => {
+  it('never splits a surrogate pair and keeps each chunk small', () => {
+    // One leading character moves each emoji across an even chunk boundary.
+    const dataset = {
+      ...syntheticDataset,
+      padding: `x${'\u{1F600}'.repeat(40_000)}`,
+    } as typeof syntheticDataset;
+
+    for (const offset of ['', 'x']) {
+      const shifted = { ...dataset, offset } as typeof syntheticDataset;
+      const chunks = buildSnapshotStatements(shifted, '"etag"').map(
+        (statement, index) => String(statement.params[index === 0 ? 2 : 0]),
+      );
+
+      expect(chunks.join('')).toBe(JSON.stringify(shifted));
+      for (const chunk of chunks) {
+        // A lone surrogate does not survive the UTF-8 encoding.
+        expect(new TextDecoder().decode(new TextEncoder().encode(chunk))).toBe(
+          chunk,
+        );
+        expect(chunk.length).toBeLessThanOrEqual(16_000);
+      }
+    }
+  });
+});
+
 describe('D1 write statements', () => {
   beforeEach(async () => {
     await resetDatabase();

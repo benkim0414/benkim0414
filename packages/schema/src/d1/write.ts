@@ -25,26 +25,26 @@ export interface AuditEntry {
 }
 
 const maxBoundParameters = 100;
-const snapshotChunkCodePoints = 16_000;
+const snapshotChunkLength = 16_000;
 
+const isHighSurrogate = (codeUnit: number): boolean =>
+  codeUnit >= 0xd800 && codeUnit <= 0xdbff;
+
+// A UTF-16 code unit is 3 UTF-8 bytes at most, so a chunk is 48,000 bytes at
+// most. That is below the D1 limit of 100,000 bytes for one statement.
 const chunkSnapshotJson = (value: string): string[] => {
   const chunks: string[] = [];
-  let current = '';
-  let count = 0;
+  let start = 0;
 
-  for (const character of value) {
-    current += character;
-    count += 1;
+  while (start < value.length) {
+    let end = Math.min(start + snapshotChunkLength, value.length);
 
-    if (count >= snapshotChunkCodePoints) {
-      chunks.push(current);
-      current = '';
-      count = 0;
+    if (end < value.length && isHighSurrogate(value.charCodeAt(end - 1))) {
+      end -= 1;
     }
-  }
 
-  if (current.length > 0 || chunks.length === 0) {
-    chunks.push(current);
+    chunks.push(value.slice(start, end));
+    start = end;
   }
 
   return chunks;
