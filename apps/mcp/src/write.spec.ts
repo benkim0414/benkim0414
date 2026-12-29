@@ -147,6 +147,26 @@ describe('MCP write path', () => {
     });
   });
 
+  it('does not publish or audit a field that the schema does not know', async () => {
+    const record = { ...syntheticCollections.skills[0], id: 'known-fields' };
+    const result = await callTool(testDb, 'upsert_record', {
+      collection: 'skills',
+      record: { ...record, note: 'https://example.test/private' },
+    });
+    expect(result.isError).toBe(false);
+
+    const snapshot = await readSnapshot(testDb);
+    const audit = await testDb
+      .prepare('SELECT record_after FROM audit_log')
+      .all<{ record_after: string }>();
+
+    expect(snapshot?.data).not.toContain('https://example.test/private');
+    expect(JSON.parse(audit.results[0].record_after)).toStrictEqual(record);
+
+    const validation = await callTool(testDb, 'validate_dataset', {});
+    expect(validation.json).toMatchObject({ matchesSnapshot: true });
+  });
+
   it('returns each failed rule and changes nothing for an invalid write (R21, R22)', async () => {
     const beforeSnapshot = await readSnapshot(testDb);
     const beforeDataset = await readDataset(testDb);
