@@ -3,12 +3,12 @@ import { Token } from '@astryxdesign/core/Token';
 import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 import type { CSSProperties, ReactElement } from 'react';
 
+import { usePortfolioData } from '../data/portfolio-data';
 import {
   getSkillBrand,
   hasSkillBrandIcon,
   type SkillBrand,
 } from './skill-brand';
-import { skills } from './skill-list.data';
 import { getSkillDetailPathForSkillName } from './skill-route';
 
 export type SkillTokenVariant = 'brand' | 'neutral';
@@ -52,6 +52,7 @@ export function SkillToken({
   href,
   variant,
 }: SkillTokenProps): ReactElement {
+  const { skills } = usePortfolioData();
   const brand = getSkillBrand(brandLabel ?? label);
   const effectiveVariant = variant ?? brand?.surface ?? 'neutral';
   const hasIcon = hasSkillBrandIcon(brand);

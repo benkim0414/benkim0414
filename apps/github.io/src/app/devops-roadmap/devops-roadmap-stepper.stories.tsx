@@ -1,7 +1,10 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
+import { derivePortfolioData } from '../data/derive';
 import { DevOpsRoadmapStepper } from './devops-roadmap-stepper';
+
+const { roadmapItems } = derivePortfolioData(syntheticPortfolioDataset);
 
 const meta = {
   title: 'Components/DevOps Roadmap/Stepper',
@@ -17,7 +20,7 @@ export const Default: Story = {};
 
 export const RepresentativeStates: Story = {
   args: {
-    items: devOpsRoadmapSkillInventoryNodes.filter(({ id }) =>
+    items: roadmapItems.filter(({ id }) =>
       [
         'container-orchestration',
         'artifact-management',

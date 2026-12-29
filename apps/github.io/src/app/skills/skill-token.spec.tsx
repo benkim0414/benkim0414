@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Token } from '@astryxdesign/core/Token';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import { SkillToken } from './skill-token';
 
 describe('SkillToken', () => {

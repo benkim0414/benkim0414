@@ -1,27 +1,16 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import {
-  devOpsCapabilityEvidenceItems,
-} from '../devops-capability-evidence/devops-capability-evidence.data';
-import { experiences } from '../experience/experience.data';
-import { sampleProjects } from '../projects/project-list.data';
-import { skillDetailRecords } from './skill-detail.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillDetailPage } from './skill-detail-page';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skills } from './skill-list.data';
 
-const productionSources = {
-  skills,
-  detailRecords: skillDetailRecords,
-  evidenceItems: devOpsCapabilityEvidenceItems,
-  projects: sampleProjects,
-  experiences,
-};
+const { skillDetailSources } = derivePortfolioData(syntheticPortfolioDataset);
 const kubernetesResolution = resolveSkillDetail(
   'kubernetes',
-  productionSources,
+  skillDetailSources,
 );
-const reactResolution = resolveSkillDetail('react', productionSources);
+const reactResolution = resolveSkillDetail('react', skillDetailSources);
 
 if (kubernetesResolution.status !== 'found') {
   throw new Error('Kubernetes skill detail must resolve for Storybook.');

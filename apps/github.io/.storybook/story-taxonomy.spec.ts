@@ -12,6 +12,7 @@ import devopsCapabilityEvidenceRadarMeta from '../src/app/devops-capability-evid
 import doraCapabilityCardMeta from '../src/app/devops-capability-evidence/dora-capability-card.stories';
 import devopsRoadmapMeta from '../src/app/devops-roadmap/devops-roadmap.stories';
 import roadmapPageMeta from '../src/app/devops-roadmap/roadmap-page.stories';
+import portfolioDataSkeletonMeta from '../src/app/data/portfolio-data-skeleton.stories';
 import globalNavigationFooterMeta from '../src/app/global-navigation-footer.stories';
 import globalNavigationLayoutMeta from '../src/app/global-navigation-layout.stories';
 import notFoundPageMeta from '../src/app/not-found-page.stories';
@@ -59,6 +60,7 @@ describe('route-page story taxonomy', () => {
       homeGreeting: homeGreetingMeta.title,
       homePage: homePageMeta.title,
       notFoundPage: notFoundPageMeta.title,
+      portfolioDataSkeleton: portfolioDataSkeletonMeta.title,
       projectCard: projectCardMeta.title,
       roadmapPage: roadmapPageMeta.title,
       skillAvatar: skillAvatarMeta.title,
@@ -87,6 +89,7 @@ describe('route-page story taxonomy', () => {
       homeGreeting: 'Components/Home/Home Greeting',
       homePage: 'Components/Home/Home Page',
       notFoundPage: 'Components/Pages/Not Found Page',
+      portfolioDataSkeleton: 'Components/Pages/Portfolio Data Skeleton',
       projectCard: 'Components/Projects/Project Card',
       roadmapPage: 'Components/DevOps Roadmap/Roadmap Page',
       skillAvatar: 'Components/Skills/Skill Avatar',

@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Token } from '@astryxdesign/core/Token';
 
+import { renderWithPortfolioData as render } from '../../test-support/render-with-portfolio-data';
 import { cncfCertificationBadges } from '../certifications/cncf-certification-badges';
 import { CapabilityEvidence } from './capability-evidence';
 import type { CapabilityEvidenceItem } from './devops-capability-evidence.types';
@@ -59,6 +61,40 @@ describe('CapabilityEvidence', () => {
     expect(
       screen.getByRole('group', { name: 'Skill evidence: Kubernetes' }),
     ).toBeTruthy();
+  });
+
+  it('finds the linked skill in the portfolio data', () => {
+    const { collections } = syntheticPortfolioDataset;
+
+    render(
+      <CapabilityEvidence
+        evidence={evidence({
+          label: 'Example practice',
+          technologies: ['Example Tool'],
+          type: 'skill',
+        })}
+      />,
+      {
+        dataset: {
+          ...syntheticPortfolioDataset,
+          collections: {
+            ...collections,
+            skills: [
+              ...collections.skills,
+              {
+                ...collections.skills[0],
+                id: 'example-tool',
+                name: 'Example Tool',
+              },
+            ],
+          },
+        },
+      },
+    );
+
+    expect(
+      screen.getByRole('link', { name: /Example practice/ }).getAttribute('href'),
+    ).toBe('/skills/example-tool');
   });
 
   it('links skill evidence tokens to the matching skill detail page', () => {
@@ -270,9 +306,9 @@ describe('CapabilityEvidence', () => {
       <CapabilityEvidence
         evidence={evidence({
           certificationMetadata: {
-            id: 'LF-assbyzy17c',
+            id: 'LF-example-cka',
             name: 'Certified Kubernetes Administrator',
-            completedAt: '2025-04-20',
+            completedAt: '2025-02-20',
           },
           endDate: '2099-01-01T00:00:00+00:00',
           label: 'CKA',
@@ -292,7 +328,7 @@ describe('CapabilityEvidence', () => {
     expect(
       within(hoverCard).getByText('Certified Kubernetes Administrator'),
     ).toBeTruthy();
-    expect(within(hoverCard).getByText('LF-assbyzy17c')).toBeTruthy();
+    expect(within(hoverCard).getByText('LF-example-cka')).toBeTruthy();
     expect(within(hoverCard).getByText('Active')).toBeTruthy();
   });
 

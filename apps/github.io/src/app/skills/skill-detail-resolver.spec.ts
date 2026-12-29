@@ -1,22 +1,11 @@
-import { devOpsCapabilityEvidenceItems } from '../devops-capability-evidence/devops-capability-evidence.data';
-import { experiences } from '../experience/experience.data';
-import { sampleProjects } from '../projects/project-list.data';
-import { skillDetailRecords } from './skill-detail.data';
+import { portfolioData } from '../../test-support/render-with-portfolio-data';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skills } from './skill-list.data';
 
-const productionSources = {
-  skills,
-  detailRecords: skillDetailRecords,
-  evidenceItems: devOpsCapabilityEvidenceItems,
-  projects: sampleProjects,
-  experiences,
-};
+const { skillDetailSources: sources } = portfolioData;
+const { detailRecords, evidenceItems, experiences, projects } = sources;
 
 function getKubernetesDetailRecord() {
-  const record = skillDetailRecords.find(
-    ({ skillId }) => skillId === 'kubernetes',
-  );
+  const record = detailRecords.find(({ skillId }) => skillId === 'kubernetes');
 
   if (!record) {
     throw new Error('Expected Kubernetes detail record fixture.');
@@ -27,43 +16,28 @@ function getKubernetesDetailRecord() {
 
 describe('resolveSkillDetail', () => {
   it('resolves Kubernetes enrichment in its authored order', () => {
-    const result = resolveSkillDetail('kubernetes', productionSources);
+    const result = resolveSkillDetail('kubernetes', sources);
 
     expect(result.status).toBe('found');
     if (result.status !== 'found') return;
 
     expect(result.value.skill.name).toBe('Kubernetes');
     expect(result.value.experiences.map(({ id }) => id)).toEqual([
-      'aws-codepipeline-codebuild-multistage-delivery',
-      'eks-platform-operations',
-      'production-reliability-engineering',
-      'identity-access-hardening',
+      'example-platform-operations',
+      'example-gitops-reliability',
     ]);
-    expect(result.value.relatedSkills.map(({ id }) => id).slice(0, 6)).toEqual([
-      'aws-codepipeline',
-      'aws-codebuild',
-      'terraform',
-      'amazon-ecr',
-      'amazon-eks',
+    expect(result.value.relatedSkills.map(({ id }) => id)).toEqual([
       'kubernetes',
+      'terraform',
+      'helm',
+      'argo-cd',
+      'kustomize',
+      'github-actions',
     ]);
-    expect(result.value.relatedSkills.map(({ id }) => id)).toEqual(
-      expect.arrayContaining(['argo-cd', 'kustomize', 'helm', 'docker']),
-    );
     expect(result.value.experienceEvidence.map(({ id }) => id)).toEqual([
-      'argocd-environment-state-from-version-control',
-      'deterministic-kubernetes-overlays',
-      'reusable-kubernetes-deployment-foundations',
-      'codepipeline-approval-gated-deployment',
-      'argocd-automated-database-migrations',
-      'deployment-health-checks',
-      'environment-neutral-deployment-mechanism',
-      'automated-sealed-secret-delivery',
-      'irsa-service-accounts',
-      'version-controlled-observability-stack',
-      'kubernetes-rbac-governance',
+      'example-cluster-operations',
+      'example-gitops-handoff',
     ]);
-    expect(result.value.experienceEvidence).toHaveLength(11);
     expect(
       result.value.experienceEvidence.every(
         ({ type }) => type === 'experience',
@@ -75,7 +49,7 @@ describe('resolveSkillDetail', () => {
 
   it('authors detail records for every public experience skill', () => {
     const detailRecordSkillIds = new Set(
-      skillDetailRecords.map((record) => record.skillId),
+      detailRecords.map((record) => record.skillId),
     );
     const publicExperienceSkillIds = [
       ...new Set(
@@ -96,17 +70,24 @@ describe('resolveSkillDetail', () => {
   });
 
   it('preserves authored experience order independently of source order', () => {
+    const [experienceId] = getKubernetesDetailRecord().experienceIds;
+    const experience = experiences.find(({ id }) => id === experienceId);
+
+    if (!experience) {
+      throw new Error('Expected the Kubernetes experience fixture.');
+    }
+
     const followUpExperience = {
-      ...experiences[0],
+      ...experience,
       id: 'kubernetes-delivery-follow-up',
       title: 'Kubernetes delivery follow-up',
     };
     const result = resolveSkillDetail('kubernetes', {
-      ...productionSources,
+      ...sources,
       detailRecords: [
         {
           ...getKubernetesDetailRecord(),
-          experienceIds: [followUpExperience.id, experiences[0].id],
+          experienceIds: [followUpExperience.id, experience.id],
         },
       ],
       experiences: [...experiences, followUpExperience],
@@ -117,12 +98,12 @@ describe('resolveSkillDetail', () => {
 
     expect(result.value.experiences.map(({ id }) => id)).toEqual([
       followUpExperience.id,
-      experiences[0].id,
+      experience.id,
     ]);
   });
 
   it('resolves a known skill without invented enrichment', () => {
-    const result = resolveSkillDetail('react', productionSources);
+    const result = resolveSkillDetail('react', sources);
 
     expect(result.status).toBe('found');
     if (result.status !== 'found') return;
@@ -135,33 +116,21 @@ describe('resolveSkillDetail', () => {
   });
 
   it('derives public experience evidence from capability skill support', () => {
-    const result = resolveSkillDetail('github-actions', productionSources);
+    const result = resolveSkillDetail('github-actions', sources);
 
     expect(result.status).toBe('found');
     if (result.status !== 'found') return;
 
     expect(result.value.experiences.map(({ id }) => id)).toEqual([
-      'gitops-deployment-reliability',
+      'example-monorepo',
     ]);
     expect(result.value.relatedSkills.map(({ name }) => name)).toEqual(
-      expect.arrayContaining([
-        'GitHub Actions',
-        'Nx',
-        'Amazon ECR',
-        'Docker',
-        'Kustomize',
-        'Argo CD',
-      ]),
+      expect.arrayContaining(['GitHub Actions', 'Nx', 'Kustomize', 'Argo CD']),
     );
     expect(result.value.projects).toEqual([]);
     expect(result.value.experienceEvidence.map(({ id }) => id)).toEqual([
-      'nx-affected-quality-gates',
-      'github-actions-oidc-ecr-publishing',
-      'github-actions-gitops-handoff',
-      'serialized-deployment-process',
-      'deployment-failure-notification',
-      'merge-triggered-deployment-path',
-      'container-health-smoke-tests',
+      'example-gitops-handoff',
+      'example-quality-gates',
     ]);
     expect(
       result.value.experienceEvidence.every(
@@ -172,8 +141,8 @@ describe('resolveSkillDetail', () => {
   });
 
   it('matches derived skill evidence by title when a label differs from the skill name', () => {
-    const supportedEvidence = devOpsCapabilityEvidenceItems.find(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const supportedEvidence = evidenceItems.find(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     expect(supportedEvidence).toBeDefined();
@@ -182,7 +151,7 @@ describe('resolveSkillDetail', () => {
     }
 
     const result = resolveSkillDetail('github-actions', {
-      ...productionSources,
+      ...sources,
       evidenceItems: [
         {
           id: 'synthetic-github-actions-skill',
@@ -192,7 +161,7 @@ describe('resolveSkillDetail', () => {
           capabilityKeys: ['continuous-delivery'],
           summary: 'Short alias skill record.',
           technologies: ['Actions'],
-          supportingEvidenceIds: ['github-actions-gitops-handoff'],
+          supportingEvidenceIds: ['example-gitops-handoff'],
           isPublic: true,
           strength: 'supporting',
         },
@@ -204,13 +173,13 @@ describe('resolveSkillDetail', () => {
     if (result.status !== 'found') return;
 
     expect(result.value.experienceEvidence.map(({ id }) => id)).toContain(
-      'github-actions-gitops-handoff',
+      'example-gitops-handoff',
     );
   });
 
   it('matches derived skill evidence by technology when title and label differ', () => {
-    const supportedEvidence = devOpsCapabilityEvidenceItems.find(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const supportedEvidence = evidenceItems.find(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     expect(supportedEvidence).toBeDefined();
@@ -219,7 +188,7 @@ describe('resolveSkillDetail', () => {
     }
 
     const result = resolveSkillDetail('github-actions', {
-      ...productionSources,
+      ...sources,
       evidenceItems: [
         {
           id: 'synthetic-actions-technology-skill',
@@ -229,7 +198,7 @@ describe('resolveSkillDetail', () => {
           capabilityKeys: ['continuous-delivery'],
           summary: 'Technology-linked skill record.',
           technologies: ['GitHub Actions'],
-          supportingEvidenceIds: ['github-actions-gitops-handoff'],
+          supportingEvidenceIds: ['example-gitops-handoff'],
           isPublic: true,
           strength: 'supporting',
         },
@@ -241,12 +210,12 @@ describe('resolveSkillDetail', () => {
     if (result.status !== 'found') return;
 
     expect(result.value.experienceEvidence.map(({ id }) => id)).toContain(
-      'github-actions-gitops-handoff',
+      'example-gitops-handoff',
     );
   });
 
   it('distinguishes an unknown skill from a basic known skill', () => {
-    expect(resolveSkillDetail('unknown-skill', productionSources)).toEqual({
+    expect(resolveSkillDetail('unknown-skill', sources)).toEqual({
       status: 'not-found',
     });
   });
@@ -256,7 +225,7 @@ describe('resolveSkillDetail', () => {
 
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           { ...kubernetesDetail, experienceEvidenceIds: ['missing-evidence'] },
         ],
@@ -264,9 +233,9 @@ describe('resolveSkillDetail', () => {
     ).toThrow('missing evidence "missing-evidence"');
 
     for (const evidence of [
-      { ...devOpsCapabilityEvidenceItems[0], id: 'private', isPublic: false },
+      { ...evidenceItems[0], id: 'private', isPublic: false },
       {
-        ...devOpsCapabilityEvidenceItems[0],
+        ...evidenceItems[0],
         id: 'sensitive',
         isPublic: true,
         isSensitive: true,
@@ -274,11 +243,11 @@ describe('resolveSkillDetail', () => {
     ]) {
       expect(() =>
         resolveSkillDetail('kubernetes', {
-          ...productionSources,
+          ...sources,
           detailRecords: [
             { ...kubernetesDetail, experienceEvidenceIds: [evidence.id] },
           ],
-          evidenceItems: [...devOpsCapabilityEvidenceItems, evidence],
+          evidenceItems: [...evidenceItems, evidence],
         }),
       ).toThrow(/public, non-sensitive evidence/);
     }
@@ -286,7 +255,7 @@ describe('resolveSkillDetail', () => {
 
   it('rejects a public, non-sensitive non-experience evidence reference', () => {
     const projectEvidence = {
-      ...devOpsCapabilityEvidenceItems[0],
+      ...evidenceItems[0],
       id: 'project-evidence',
       type: 'project' as const,
       isPublic: true,
@@ -295,14 +264,14 @@ describe('resolveSkillDetail', () => {
 
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           {
             ...getKubernetesDetailRecord(),
             experienceEvidenceIds: [projectEvidence.id],
           },
         ],
-        evidenceItems: [...devOpsCapabilityEvidenceItems, projectEvidence],
+        evidenceItems: [...evidenceItems, projectEvidence],
       }),
     ).toThrow(
       'must reference experience evidence; received "project-evidence"',
@@ -314,7 +283,7 @@ describe('resolveSkillDetail', () => {
 
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           { ...kubernetesDetail, experienceIds: ['missing-experience'] },
         ],
@@ -332,7 +301,7 @@ describe('resolveSkillDetail', () => {
     ]) {
       expect(() =>
         resolveSkillDetail('kubernetes', {
-          ...productionSources,
+          ...sources,
           detailRecords: [
             { ...kubernetesDetail, experienceIds: [experience.id] },
           ],
@@ -351,7 +320,7 @@ describe('resolveSkillDetail', () => {
 
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           {
             ...getKubernetesDetailRecord(),
@@ -368,27 +337,25 @@ describe('resolveSkillDetail', () => {
   it('rejects duplicate experience source IDs before resolving references', () => {
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         experiences: [
           ...experiences,
           { ...experiences[0], title: 'Unexpected duplicate experience' },
         ],
       }),
-    ).toThrow(
-      'Duplicate experience source ID "aws-codepipeline-codebuild-multistage-delivery".',
-    );
+    ).toThrow('Duplicate experience source ID "example-delivery-pipeline".');
   });
 
   it('rejects duplicate detail records before a later record can bypass validation', () => {
     const privateEvidence = {
-      ...devOpsCapabilityEvidenceItems[0],
+      ...evidenceItems[0],
       id: 'private-duplicate-record-evidence',
       isPublic: false,
     };
 
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           getKubernetesDetailRecord(),
           {
@@ -396,7 +363,7 @@ describe('resolveSkillDetail', () => {
             experienceEvidenceIds: [privateEvidence.id],
           },
         ],
-        evidenceItems: [...devOpsCapabilityEvidenceItems, privateEvidence],
+        evidenceItems: [...evidenceItems, privateEvidence],
       }),
     ).toThrow('Duplicate skill detail record for "kubernetes".');
   });
@@ -404,7 +371,7 @@ describe('resolveSkillDetail', () => {
   it('rejects missing project references', () => {
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         detailRecords: [
           {
             ...getKubernetesDetailRecord(),
@@ -420,20 +387,18 @@ describe('resolveSkillDetail', () => {
   it('rejects duplicate project source IDs before resolving references', () => {
     expect(() =>
       resolveSkillDetail('kubernetes', {
-        ...productionSources,
+        ...sources,
         projects: [
-          ...sampleProjects,
-          { ...sampleProjects[1], title: 'Unexpected duplicate project' },
+          ...projects,
+          { ...projects[1], title: 'Unexpected duplicate project' },
         ],
       }),
     ).toThrow('Duplicate project source ID "homelab".');
   });
 
-  it('validates every production detail record', () => {
-    for (const detail of skillDetailRecords) {
-      expect(
-        resolveSkillDetail(detail.skillId, productionSources),
-      ).toMatchObject({
+  it('resolves every synthetic detail record', () => {
+    for (const detail of detailRecords) {
+      expect(resolveSkillDetail(detail.skillId, sources)).toMatchObject({
         status: 'found',
       });
     }

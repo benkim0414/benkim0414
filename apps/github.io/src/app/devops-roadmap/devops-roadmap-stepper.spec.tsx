@@ -1,11 +1,14 @@
 import { Theme } from '@astryxdesign/core';
 import { LinkProvider } from '@astryxdesign/core/Link';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { RouterLink } from '../router-link';
-import { devOpsRoadmapSkillInventoryNodes } from './devops-roadmap-skill-inventory.data';
 import { DevOpsRoadmapStepper } from './devops-roadmap-stepper';
 import type { DevOpsRoadmapItem } from './devops-roadmap.types';
 
@@ -75,17 +78,17 @@ function getDirectSteps(stepper: HTMLElement) {
 }
 
 describe('DevOpsRoadmapStepper', () => {
-  it('renders all 22 default roadmap topics in source order', () => {
+  it('renders each roadmap topic of the data set in source order', () => {
     const { getByRole } = renderStepper();
     const stepper = getByRole('list', { name: 'DevOps Roadmap' });
     const steps = getDirectSteps(stepper);
 
-    expect(steps).toHaveLength(devOpsRoadmapSkillInventoryNodes.length);
+    expect(steps).toHaveLength(portfolioData.roadmapItems.length);
     expect(
       steps.map(
         (step) => step.querySelector('.astryx-step-label')?.textContent,
       ),
-    ).toEqual(devOpsRoadmapSkillInventoryNodes.map(({ title }) => title));
+    ).toEqual(portfolioData.roadmapItems.map(({ title }) => title));
   });
 
   it('renders ordered numbered topics with descriptions', () => {

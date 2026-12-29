@@ -1,5 +1,7 @@
-import { skills } from '../skills/skill-list.data';
+import { portfolioData } from '../../test-support/render-with-portfolio-data';
 import { createSkillSearchResults } from './skill-search-results';
+
+const { skills } = portfolioData;
 
 describe('createSkillSearchResults', () => {
   it('creates domain-neutral destinations in the Skills group', () => {

@@ -1,7 +1,10 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { sampleSkills } from './skill-list.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillList } from './skill-list';
+
+const { skills } = derivePortfolioData(syntheticPortfolioDataset);
 
 const meta: Meta<typeof SkillList> = {
   component: SkillList,
@@ -14,7 +17,7 @@ type Story = StoryObj<typeof SkillList>;
 export const Default: Story = {
   args: {
     heading: 'Skills',
-    skills: sampleSkills,
+    skills,
   },
 };
 
@@ -28,7 +31,7 @@ export const Empty: Story = {
 export const FocusedResults: Story = {
   args: {
     heading: 'Infrastructure Skills',
-    skills: sampleSkills.filter((skill) =>
+    skills: skills.filter((skill) =>
       skill.categories.some((category) =>
         ['Cloud', 'Container', 'CI/CD', 'IaC'].includes(category),
       ),

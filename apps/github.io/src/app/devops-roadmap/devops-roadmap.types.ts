@@ -1,3 +1,5 @@
+import type { RoadmapNode } from '@benkim0414/schema';
+
 import type { CertificationCitationProps } from '../certifications/certification-citation';
 
 export type Certification = Omit<
@@ -5,26 +7,9 @@ export type Certification = Omit<
   'number' | 'currentDate'
 >;
 
-export interface DevOpsRoadmapItem {
-  id: string;
-  title: string;
-  description: string;
-  skills?: readonly string[];
+/** The timeline and the stepper also accept certifications without a record. */
+export interface DevOpsRoadmapItem extends Omit<RoadmapNode, 'certifications'> {
   certifications?: readonly Certification[];
-  evidenceSkillTokens?: readonly string[];
-  coveredRoadmapConcepts?: readonly string[];
-}
-
-export interface DevOpsRoadmapSkillInventoryNode extends Omit<
-  DevOpsRoadmapItem,
-  'evidenceSkillTokens'
-> {
-  evidenceSkillTokens: readonly string[];
-}
-
-export interface DevOpsRoadmapSkillInventoryGap {
-  nodeId: string;
-  recommendedItems: readonly string[];
 }
 
 export interface DevOpsRoadmapProps {

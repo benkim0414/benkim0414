@@ -1,3 +1,4 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import { createElement, type ReactNode } from 'react';
 import type { Preview } from '@storybook/react-vite';
 import { Theme } from '@astryxdesign/core';
@@ -5,6 +6,7 @@ import { LinkProvider } from '@astryxdesign/core/Link';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { MemoryRouter } from 'react-router-dom';
 
+import { StaticPortfolioDataProvider } from '../src/app/data/portfolio-data';
 import { RouterLink } from '../src/app/router-link';
 import { ThemeModeProvider, useThemeMode } from '../src/app/theme-mode';
 import { StoryRoutes } from './story-routes';
@@ -39,9 +41,12 @@ const preview: Preview = {
             createElement(
               LinkProvider,
               { component: RouterLink },
-              rendersAppRoutes
-                ? story
-                : createElement(StoryRoutes, undefined, story),
+              createElement(StaticPortfolioDataProvider, {
+                children: rendersAppRoutes
+                  ? story
+                  : createElement(StoryRoutes, undefined, story),
+                dataset: syntheticPortfolioDataset,
+              }),
             ),
           ),
         ),

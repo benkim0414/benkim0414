@@ -157,10 +157,31 @@ data set with Zod, which this plan did not intend. No rule changes.
   stores the parsed record, so that a field that the schema does not know
   cannot reach the public snapshot without a rule check (R21)
 
-Repeat gate step 5 after the deploy. If a write is still above the limit, the
-work stops for an owner decision.
+Gate step 5 was repeated on 2026-12-29 after the deploy. The behavior checks
+passed, and `validate_dataset` reported no difference. One request each used
+26 ms for a valid `upsert_record`, 23 ms for a `delete_record`, and 13 ms for a
+rejected write. `validate_dataset` used 89 to 146 ms. An API snapshot read used
+1 to 4 ms.
+
+**Owner decisions (2026-12-29)**
+
+- The owner accepts MCP requests above the 10 ms limit. Only the owner uses the
+  MCP server, for occasional edits, and the public API is a separate Worker
+  below the limit. Cloudflare permits infrequent use above the limit and can
+  stop a Worker with error 1102 if it occurs consistently. A write is one D1
+  transaction, so a stopped request cannot leave a partial write. After an
+  error 1102, use `get_record` to see if the write was applied.
+- The owner accepts the automated `auth` test as the proof that another GitHub
+  login is refused (R20). There was no live test with a second account.
 
 ### PR 2: app (new branch from `main` after the import)
+
+**`packages/schema` (scope `schema`)**
+
+- `src/fixtures/dataset.ts` and its spec: a second, larger synthetic data set,
+  `syntheticPortfolioDataset`. App tests, stories, and local development
+  without an API address use it. The small fixture stays the input of the
+  rule and mapper tests
 
 **`apps/github.io` (scope `github.io`)**
 
@@ -204,6 +225,12 @@ work stops for an owner decision.
 - `scripts/github-io-release-workflows.test.mjs`,
   `scripts/test-support/github-io-workflow-boundary.mjs`,
   `scripts/github-io-data-snapshot.test.mjs` (new)
+- `scripts/github-io-release-recovery.test.mjs`: three release assets, and no
+  second download in a recovery
+- `scripts/github-io-build-version.test.mjs`: the release build guard
+- `scripts/github-io-release-config.test.mjs`: the build input
+  `VITE_DATA_API_URL`
+- `package.json`: the snapshot test in `test:release:github.io`
 - `.gitignore`: `apps/github.io/public/data/`
 - `docs/runbooks/data-backend.md`: snapshot and release notes
 

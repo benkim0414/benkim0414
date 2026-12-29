@@ -1,14 +1,18 @@
 import type { ComponentProps } from 'react';
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { vi } from 'vitest';
 
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { HomePage } from './home-page';
-import { doraCapabilityDescriptions } from '../devops-capability-evidence/dora-capability-card.evidence';
-import { doraCapabilityDefinitions } from '../devops-capability-evidence/devops-capability-evidence.data';
+
+const { capabilities } = portfolioData;
 
 vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),
@@ -197,14 +201,14 @@ describe('HomePage', () => {
     const { getAllByTestId } = renderHomePage();
     const cards = getAllByTestId('dora-capability-card');
 
-    expect(cards).toHaveLength(doraCapabilityDefinitions.length);
+    expect(cards).toHaveLength(capabilities.length);
     expect(
       cards.map(
         (card) => within(card).getByRole('heading', { level: 3 }).textContent,
       ),
-    ).toEqual(doraCapabilityDefinitions.map((capability) => capability.label));
+    ).toEqual(capabilities.map((capability) => capability.label));
     const firstCard = cards.at(0);
-    const firstCapability = doraCapabilityDefinitions.at(0);
+    const firstCapability = capabilities.at(0);
 
     if (!firstCard || !firstCapability) {
       throw new Error(
@@ -212,9 +216,7 @@ describe('HomePage', () => {
       );
     }
     expect(
-      within(firstCard).getByText(
-        doraCapabilityDescriptions[firstCapability.key],
-      ),
+      within(firstCard).getByText(firstCapability.description),
     ).toBeTruthy();
     expect(
       within(firstCard).getByRole('button', {
@@ -229,9 +231,11 @@ describe('HomePage', () => {
     const doraMasonry = getByTestId('dora-capability-masonry');
 
     expect(doraMasonry.children).toHaveLength(cards.length);
-    expect(cards.map((card) => card.closest('[data-testid="dora-capability-masonry-item"]'))).toEqual(
-      Array.from(doraMasonry.children),
-    );
+    expect(
+      cards.map((card) =>
+        card.closest('[data-testid="dora-capability-masonry-item"]'),
+      ),
+    ).toEqual(Array.from(doraMasonry.children));
   });
 
   it('uses compact skill surfaces for the carousel', () => {
@@ -241,7 +245,7 @@ describe('HomePage', () => {
     expect(within(carousel).queryByText('Container')).toBeNull();
     expect(
       within(carousel).getByText(
-        'Cloud-native workload operations, troubleshooting, and infrastructure practice backed by Kubernetes certification evidence.',
+        'Synthetic Kubernetes description for tests and stories.',
       ),
     ).toBeTruthy();
   });

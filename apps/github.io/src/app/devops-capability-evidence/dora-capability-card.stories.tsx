@@ -1,21 +1,16 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+import { derivePortfolioData } from '../data/derive';
 import { DoraCapabilityCard } from './dora-capability-card';
-import { doraCapabilityDescriptions } from './dora-capability-card.evidence';
-import {
-  curatedDevOpsCapabilityRadarScores,
-  devOpsCapabilityEvidenceItems,
-  doraCapabilityDefinitions,
-} from './devops-capability-evidence.data';
-import type {
-  DoraCapabilityDefinition,
-  DoraCapabilityKey,
-} from './devops-capability-evidence.types';
+import type { DoraCapabilityKey } from './devops-capability-evidence.types';
 
-function capability(key: DoraCapabilityKey): DoraCapabilityDefinition {
-  const definition = doraCapabilityDefinitions.find(
-    (entry) => entry.key === key,
-  );
+const { capabilities, capabilityScores, evidenceItems } = derivePortfolioData(
+  syntheticPortfolioDataset,
+);
+
+function capability(key: DoraCapabilityKey) {
+  const definition = capabilities.find((entry) => entry.key === key);
 
   if (!definition) {
     throw new Error(`Missing DORA capability definition: ${key}`);
@@ -40,9 +35,9 @@ const meta = {
   title: 'Components/DevOps Capability Evidence/DORA Capability Card',
   args: {
     capability: flexibleInfrastructure,
-    description: doraCapabilityDescriptions['flexible-infrastructure'],
-    evidence: devOpsCapabilityEvidenceItems,
-    scores: curatedDevOpsCapabilityRadarScores,
+    description: flexibleInfrastructure.description,
+    evidence: evidenceItems,
+    scores: capabilityScores,
   },
   parameters: {
     layout: 'centered',
@@ -64,72 +59,72 @@ export const MobileCompact: Story = {
 export const DeploymentAutomation: Story = {
   args: {
     capability: deploymentAutomation,
-    description: doraCapabilityDescriptions['deployment-automation'],
+    description: deploymentAutomation.description,
   },
 };
 
 export const ContinuousIntegration: Story = {
   args: {
     capability: continuousIntegration,
-    description: doraCapabilityDescriptions['continuous-integration'],
+    description: continuousIntegration.description,
   },
 };
 
 export const ContinuousDelivery: Story = {
   args: {
     capability: continuousDelivery,
-    description: doraCapabilityDescriptions['continuous-delivery'],
+    description: continuousDelivery.description,
   },
 };
 
 export const TestAutomation: Story = {
   args: {
     capability: testAutomation,
-    description: doraCapabilityDescriptions['test-automation'],
+    description: testAutomation.description,
   },
 };
 
 export const MonitoringAndObservability: Story = {
   args: {
     capability: monitoringObservability,
-    description: doraCapabilityDescriptions['monitoring-observability'],
+    description: monitoringObservability.description,
   },
 };
 
 export const PervasiveSecurity: Story = {
   args: {
     capability: pervasiveSecurity,
-    description: doraCapabilityDescriptions['pervasive-security'],
+    description: pervasiveSecurity.description,
   },
 };
 
 export const DocumentationQuality: Story = {
   args: {
     capability: documentationQuality,
-    description: doraCapabilityDescriptions['documentation-quality'],
+    description: documentationQuality.description,
   },
 };
 
 export const VersionControl: Story = {
   args: {
     capability: versionControl,
-    description: doraCapabilityDescriptions['version-control'],
+    description: versionControl.description,
   },
 };
 
 export const TrunkBasedDevelopment: Story = {
   args: {
     capability: trunkBasedDevelopment,
-    description: doraCapabilityDescriptions['trunk-based-development'],
+    description: trunkBasedDevelopment.description,
   },
 };
 
 export const WrappingStress: Story = {
   args: {
     capability: flexibleInfrastructure,
-    description: doraCapabilityDescriptions['flexible-infrastructure'],
+    description: flexibleInfrastructure.description,
     evidence: [
-      ...devOpsCapabilityEvidenceItems,
+      ...evidenceItems,
       {
         id: 'storybook-extra-platform-automation',
         title: 'Platform automation review practice',

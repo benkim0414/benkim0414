@@ -17,17 +17,17 @@ describe('CertificationCitation stories', () => {
 
   it('provides complete metadata only for concrete credential stories', () => {
     expect(Active.args?.metadata).toEqual({
-      id: 'LF-assbyzy17c',
+      id: 'LF-example-cka',
       name: 'Certified Kubernetes Administrator',
-      completedAt: '2025-04-20',
+      completedAt: '2025-02-20',
     });
     expect(Expired.args?.metadata).toEqual({
-      id: 'LF-assbyzy17c',
+      id: 'LF-example-cka',
       name: 'Certified Kubernetes Administrator',
-      completedAt: '2025-04-20',
+      completedAt: '2025-02-20',
     });
     expect(MultipleSkills.args?.metadata).toEqual({
-      id: 'LF-kyh6ajhr7y',
+      id: 'LF-example-kcna',
       name: 'Certified Kubernetes Application Developer',
       completedAt: '2026-02-25',
     });

@@ -1,13 +1,17 @@
-import { render } from '@testing-library/react';
 import { HStack } from '@astryxdesign/core/Layout';
 import { ListItem } from '@astryxdesign/core/List';
 
-import { sampleSkills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillListItem } from './skill-list-item';
+
+const { skills } = portfolioData;
 
 describe('SkillListItem', () => {
   it('renders a skill row with avatar, category, and confidence', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 
@@ -20,11 +24,11 @@ describe('SkillListItem', () => {
     expect(avatar.getAttribute('data-size')).toBe('sm');
     expect(getByText('TypeScript')).toBeTruthy();
     expect(getByText('Language')).toBeTruthy();
-    expect(getByText('Confidence: Confident')).toBeTruthy();
+    expect(getByText('Confidence: Proven')).toBeTruthy();
   });
 
   it('renders compact rows without category badges', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 
@@ -34,11 +38,11 @@ describe('SkillListItem', () => {
 
     expect(getByText('TypeScript')).toBeTruthy();
     expect(queryByText('Language')).toBeNull();
-    expect(getByText('Confidence: Confident')).toBeTruthy();
+    expect(getByText('Confidence: Proven')).toBeTruthy();
   });
 
   it('uses the Astryx row link contract when href is supplied', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 
@@ -62,12 +66,12 @@ describe('SkillListItem', () => {
         </>,
       );
     const link = getByRole('link', {
-      name: 'TypeScript Language Self-rated confidence: Confident',
+      name: 'TypeScript Language Self-rated confidence: Proven',
     });
     const row = link.closest('li');
     const linkContent = link.firstElementChild?.firstElementChild;
     const category = getByText('Language');
-    const confidence = getByText('Confidence: Confident');
+    const confidence = getByText('Confidence: Proven');
 
     expect(link.getAttribute('href')).toBe('/skills/typescript');
     expect(row).not.toBeNull();
@@ -88,7 +92,7 @@ describe('SkillListItem', () => {
   });
 
   it('remains a static Astryx row when href is omitted', () => {
-    const typeScript = sampleSkills.find((skill) => skill.id === 'typescript');
+    const typeScript = skills.find((skill) => skill.id === 'typescript');
 
     expect(typeScript).toBeTruthy();
 

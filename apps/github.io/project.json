@@ -7,7 +7,12 @@
   "// targets": "to see all targets run: nx show project github.io --web",
   "targets": {
     "build": {
-      "inputs": ["...", { "env": "APP_RELEASE" }, { "env": "APP_VERSION" }]
+      "inputs": [
+        "...",
+        { "env": "APP_RELEASE" },
+        { "env": "APP_VERSION" },
+        { "env": "VITE_DATA_API_URL" }
+      ]
     },
     "verify-global-layout-css": {
       "dependsOn": ["build"],

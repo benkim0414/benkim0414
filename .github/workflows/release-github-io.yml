@@ -136,13 +136,15 @@ jobs:
         if: steps.release.outputs.action == 'prepare'
         env:
           VERSION: ${{ steps.release.outputs.version }}
+          DATA_API_URL: ${{ vars.DATA_API_URL }}
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile
           pnpm exec node scripts/github-io-nx-release.mjs decision.json > nx-decision.json
           pnpm nx lint github.io
           pnpm nx test github.io --run
-          APP_RELEASE=true APP_VERSION="$VERSION" pnpm nx build github.io --skip-nx-cache
+          pnpm exec node scripts/github-io-data-snapshot.mjs
+          APP_RELEASE=true APP_VERSION="$VERSION" VITE_DATA_API_URL="$DATA_API_URL" pnpm nx build github.io --skip-nx-cache
           node --input-type=module <<'VERIFY_VERSION'
           import assert from 'node:assert/strict';
           import { readFileSync, readdirSync } from 'node:fs';
@@ -223,7 +225,13 @@ jobs:
           jq -j '.body' release-assets.json > published-notes.md
           cmp release-notes.md published-notes.md
           mkdir -p .published
-          for asset in github-io-pages.tgz release-record.json; do
+          assets=(github-io-pages.tgz release-record.json)
+          # Releases before the data API have no snapshot in their archive.
+          if tar -tzf .release/github-io-pages.tgz ./data/snapshot.json >/dev/null 2>&1; then
+            tar -xzf .release/github-io-pages.tgz -C .release --strip-components=2 ./data/snapshot.json
+            assets+=(snapshot.json)
+          fi
+          for asset in "${assets[@]}"; do
             if jq -e --arg name "$asset" '.assets[] | select(.name == $name)' release-assets.json >/dev/null; then
               gh release download "$TAG" --pattern "$asset" --dir .published
               cmp ".release/$asset" ".published/$asset"

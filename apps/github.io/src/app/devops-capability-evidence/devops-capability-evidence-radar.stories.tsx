@@ -1,13 +1,16 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { curatedDevOpsCapabilityRadarScores } from './devops-capability-evidence.data';
+import { derivePortfolioData } from '../data/derive';
 import { DevOpsCapabilityEvidenceRadar } from './devops-capability-evidence-radar';
+
+const { capabilityScores } = derivePortfolioData(syntheticPortfolioDataset);
 
 const meta = {
   title: 'Components/DevOps Capability Evidence/Radar',
   component: DevOpsCapabilityEvidenceRadar,
   args: {
-    scores: curatedDevOpsCapabilityRadarScores,
+    scores: capabilityScores,
   },
   parameters: {
     layout: 'centered',

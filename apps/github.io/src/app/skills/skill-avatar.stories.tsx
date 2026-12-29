@@ -1,9 +1,12 @@
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 
-import { sampleSkills, skills } from './skill-list.data';
+import { derivePortfolioData } from '../data/derive';
 import { SkillAvatar } from './skill-avatar';
+
+const { skills } = derivePortfolioData(syntheticPortfolioDataset);
 
 const meta: Meta<typeof SkillAvatar> = {
   component: SkillAvatar,
@@ -15,7 +18,7 @@ type Story = StoryObj<typeof SkillAvatar>;
 
 export const Logo: Story = {
   args: {
-    skill: sampleSkills[0],
+    skill: skills[0],
   },
 };
 
@@ -42,7 +45,7 @@ export const GitHubLight: Story = {
 export const InitialsFallback: Story = {
   args: {
     skill: {
-      ...sampleSkills[0],
+      ...skills[0],
       iconSlug: 'missing-logo',
       name: 'Unknown Skill',
     },

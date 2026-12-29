@@ -1,31 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { VStack } from '@astryxdesign/core/Layout';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 
-import { devOpsCapabilityEvidenceItems } from '../devops-capability-evidence/devops-capability-evidence.data';
-import { experiences } from '../experience/experience.data';
-import { sampleProjects } from '../projects/project-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillDetailContent } from './skill-detail-content';
-import { skillDetailRecords } from './skill-detail.data';
 import { SkillDetailPage } from './skill-detail-page';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skills } from './skill-list.data';
-
-const productionSources = {
-  skills,
-  detailRecords: skillDetailRecords,
-  evidenceItems: devOpsCapabilityEvidenceItems,
-  projects: sampleProjects,
-  experiences,
-};
 
 function getResolvedDetail(skillId: string) {
-  const result = resolveSkillDetail(skillId, productionSources);
+  const result = resolveSkillDetail(skillId, portfolioData.skillDetailSources);
 
   if (result.status !== 'found') {
     throw new Error(`Expected ${skillId} to resolve.`);
@@ -77,11 +68,7 @@ describe('SkillDetailPage', () => {
 
   it.each([
     ['Experience', { projects: [] }, 'Projects'],
-    [
-      'Projects',
-      { experiences: [], experienceEvidence: [] },
-      'Experience',
-    ],
+    ['Projects', { experiences: [], experienceEvidence: [] }, 'Experience'],
   ])(
     'includes %s when it is the only enriched outline section',
     (includedSection, detailOverrides, omittedSection) => {
@@ -120,9 +107,7 @@ describe('SkillDetailPage', () => {
     );
 
     expect(getByTestId('skill-metadata')).toBeTruthy();
-    expect(
-      queryByRole('navigation', { name: 'Skill breadcrumb' }),
-    ).toBeNull();
+    expect(queryByRole('navigation', { name: 'Skill breadcrumb' })).toBeNull();
     expect(queryByRole('heading', { name: detail.skill.name })).toBeNull();
   });
 
@@ -258,38 +243,27 @@ describe('SkillDetailPage', () => {
       Array.from(metadata.querySelectorAll(':scope > dl > dt')).map(
         ({ textContent }) => textContent,
       ),
-    ).toEqual([
-      'Primary use',
-      'Categories',
-      'Confidence',
-      'Certifications',
-    ]);
-    expect(getByText('Cloud-native platform operations')).toBeTruthy();
+    ).toEqual(['Primary use', 'Categories', 'Confidence', 'Certifications']);
+    expect(getByText('Synthetic Kubernetes use')).toBeTruthy();
     expect(getAllByText('Container')).toHaveLength(1);
     expect(getAllByText('Cloud')).toHaveLength(1);
     expect(getAllByText('Confident')).toHaveLength(1);
-    expect(
-      metadataQueries.queryByText('Confidence: Confident'),
-    ).toBeNull();
+    expect(metadataQueries.queryByText('Confidence: Confident')).toBeNull();
     expect(getAllByTestId('certification-citation')).toHaveLength(
       detail.skill.certifications?.length ?? 0,
     );
-    expect(
-      getByRole('heading', { level: 2, name: 'Experience' }),
-    ).toBeTruthy();
+    expect(getByRole('heading', { level: 2, name: 'Experience' })).toBeTruthy();
     expect(
       queryByRole('heading', { level: 2, name: 'In practice' }),
     ).toBeNull();
     expect(
       getByRole('heading', {
         level: 3,
-        name: 'Multi-stage AWS CI/CD delivery pipeline',
+        name: 'Example platform operations',
       }),
     ).toBeTruthy();
     expect(
-      getByText(
-        'Built AWS CodePipeline and CodeBuild automation for staging and production delivery with build validation, artifact handoff, and controlled promotion.',
-      ),
+      getByText('First synthetic paragraph about Example platform operations.'),
     ).toBeTruthy();
     const skillExperience = getByRole('list', { name: 'Skill experience' });
     const firstSkillExperienceCard =
@@ -301,7 +275,7 @@ describe('SkillDetailPage', () => {
     expect(firstSkillExperienceCard?.id).toBe(
       `experience-${detail.experiences[0].id}`,
     );
-    expect(within(relevantSkills).getByText('AWS CodePipeline')).toBeTruthy();
+    expect(within(relevantSkills).getByText('Terraform')).toBeTruthy();
     expect(within(relevantSkills).getByText('Kubernetes')).toBeTruthy();
 
     expect(container.querySelectorAll('blockquote')).toHaveLength(0);
@@ -335,7 +309,7 @@ describe('SkillDetailPage', () => {
     });
     expect(getByRole('heading', { level: 2, name: 'Projects' })).toBeTruthy();
     expect(
-      getByRole('heading', { level: 3, name: 'benkim0414/homelab' }),
+      getByRole('heading', { level: 3, name: 'example/homelab' }),
     ).toBeTruthy();
     expect(
       queryByRole('heading', { level: 2, name: 'Certifications' }),
@@ -358,18 +332,19 @@ describe('SkillDetailPage', () => {
     expect(
       getByRole('heading', {
         level: 3,
-        name: 'Nx affected quality gates',
+        name: 'Example GitOps handoff',
       }),
     ).toBeTruthy();
     const supportingExperience = getByRole('list', {
       name: 'Supporting experience',
     });
-    const firstEvidenceCard = supportingExperience.querySelector('.astryx-card');
+    const firstEvidenceCard =
+      supportingExperience.querySelector('.astryx-card');
     const firstEvidenceCardQueries = within(firstEvidenceCard as HTMLElement);
 
     expect(
       firstEvidenceCardQueries.getByText(
-        'Configured pull-request and main-branch CI to run affected lint, unit, integration, and build targets from the last successful main-branch baseline.',
+        'Synthetic summary of Example GitOps handoff.',
         { selector: 'p' },
       ),
     ).toBeTruthy();
@@ -378,7 +353,7 @@ describe('SkillDetailPage', () => {
     });
 
     expect(within(relevantSkills).getByText('GitHub Actions')).toBeTruthy();
-    expect(within(relevantSkills).getByText('Nx')).toBeTruthy();
+    expect(within(relevantSkills).getByText('Argo CD')).toBeTruthy();
     expect(container.querySelectorAll('blockquote')).toHaveLength(0);
   });
 
@@ -392,9 +367,9 @@ describe('SkillDetailPage', () => {
 
     expect(getByRole('heading', { level: 1, name: 'React' })).toBeTruthy();
     expect(getByText(detail.skill.description)).toBeTruthy();
-    expect(getByText('Interactive web interfaces')).toBeTruthy();
+    expect(getByText('Synthetic React use')).toBeTruthy();
     expect(getByText('Framework')).toBeTruthy();
-    expect(getByText('Working')).toBeTruthy();
+    expect(getByText('Confident')).toBeTruthy();
     expect(
       metadataQueries.getByText('Primary use', { selector: 'dt' }),
     ).toBeTruthy();
@@ -427,9 +402,7 @@ describe('SkillDetailPage', () => {
 
   it('counts every rendered experience card in the Experience badge', () => {
     const detail = getResolvedDetail('kubernetes');
-    const { getByRole } = render(
-      <SkillDetailPage detail={detail} />,
-    );
+    const { getByRole } = render(<SkillDetailPage detail={detail} />);
     const heading = getByRole('heading', { level: 2, name: 'Experience' });
     const header = heading.parentElement as HTMLElement;
     const badge = header.querySelector('.astryx-badge');
@@ -459,9 +432,7 @@ describe('SkillDetailPage', () => {
 
   it('shows the rendered project count without including it in the heading name', () => {
     const detail = getResolvedDetail('kubernetes');
-    const { getByRole } = render(
-      <SkillDetailPage detail={detail} />,
-    );
+    const { getByRole } = render(<SkillDetailPage detail={detail} />);
     const heading = getByRole('heading', { level: 2, name: 'Projects' });
     const header = heading.parentElement as HTMLElement;
     const badgeLabel = within(header).getByText(String(detail.projects.length));
@@ -514,7 +485,9 @@ describe('SkillDetailPage', () => {
 
     try {
       const { container } = render(
-        <MemoryRouter initialEntries={[`/skills/kubernetes#experience-${experience.id}`]}>
+        <MemoryRouter
+          initialEntries={[`/skills/kubernetes#experience-${experience.id}`]}
+        >
           <SkillDetailPage detail={detail} />
         </MemoryRouter>,
       );

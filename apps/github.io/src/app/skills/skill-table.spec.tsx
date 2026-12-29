@@ -1,11 +1,16 @@
-import { fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { vi } from 'vitest';
 
-import { skills as catalogSkills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import type { Skill } from './skill-list.types';
 import { SkillTable, type SkillTableProps } from './skill-table';
+
+const { skills } = portfolioData;
 
 vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),
@@ -309,7 +314,7 @@ describe('SkillTable', () => {
   it('activates a row by click, Enter, and Space while marking the active row', () => {
     const onSkillActivate = vi.fn();
     const activationSkills = ['kubernetes', 'terraform'].map((id) => {
-      const skill = catalogSkills.find((candidate) => candidate.id === id);
+      const skill = skills.find((candidate) => candidate.id === id);
 
       if (!skill) {
         throw new Error(`Expected ${id} in the canonical skill catalog.`);

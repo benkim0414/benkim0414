@@ -1,14 +1,11 @@
+import type { SkillDetailRecord } from '@benkim0414/schema';
+
 import type { CapabilityEvidenceItem } from '../devops-capability-evidence/devops-capability-evidence.types';
 import type { Experience } from '../experience/experience.types';
 import type { Project } from '../projects/project-list.types';
 import type { Skill } from './skill-list.types';
 
-export interface SkillDetailRecord {
-  readonly skillId: string;
-  readonly experienceIds: readonly string[];
-  readonly experienceEvidenceIds: readonly string[];
-  readonly projectIds: readonly string[];
-}
+export type { SkillDetailRecord };
 
 export interface SkillDetailSources {
   readonly skills: readonly Skill[];

@@ -1,44 +1,44 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 import {
-  curatedDevOpsCapabilityRadarScores,
-  devOpsCapabilityEvidenceItems,
-  doraCapabilityDefinitions,
-} from './devops-capability-evidence.data';
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { DoraCapabilityCard } from './dora-capability-card';
-import { doraCapabilityDescriptions } from './dora-capability-card.evidence';
 import type { CapabilityEvidenceItem } from './devops-capability-evidence.types';
 import { COMPACT_SURFACE_QUERY } from '../skills/skill-table-responsive';
 
-const flexibleInfrastructure = doraCapabilityDefinitions.find(
+const { capabilities, capabilityScores, evidenceItems } = portfolioData;
+
+const flexibleInfrastructure = capabilities.find(
   (capability) => capability.key === 'flexible-infrastructure',
 );
-const continuousIntegration = doraCapabilityDefinitions.find(
+const continuousIntegration = capabilities.find(
   (capability) => capability.key === 'continuous-integration',
 );
-const continuousDelivery = doraCapabilityDefinitions.find(
+const continuousDelivery = capabilities.find(
   (capability) => capability.key === 'continuous-delivery',
 );
-const deploymentAutomation = doraCapabilityDefinitions.find(
+const deploymentAutomation = capabilities.find(
   (capability) => capability.key === 'deployment-automation',
 );
-const testAutomation = doraCapabilityDefinitions.find(
+const testAutomation = capabilities.find(
   (capability) => capability.key === 'test-automation',
 );
-const monitoringObservability = doraCapabilityDefinitions.find(
+const monitoringObservability = capabilities.find(
   (capability) => capability.key === 'monitoring-observability',
 );
-const pervasiveSecurity = doraCapabilityDefinitions.find(
+const pervasiveSecurity = capabilities.find(
   (capability) => capability.key === 'pervasive-security',
 );
-const documentationQuality = doraCapabilityDefinitions.find(
+const documentationQuality = capabilities.find(
   (capability) => capability.key === 'documentation-quality',
 );
-const versionControl = doraCapabilityDefinitions.find(
+const versionControl = capabilities.find(
   (capability) => capability.key === 'version-control',
 );
-const trunkBasedDevelopment = doraCapabilityDefinitions.find(
+const trunkBasedDevelopment = capabilities.find(
   (capability) => capability.key === 'trunk-based-development',
 );
 
@@ -99,14 +99,14 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={flexibleInfrastructure}
-        description={doraCapabilityDescriptions['flexible-infrastructure']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={flexibleInfrastructure.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
     const disclosure = screen.getByRole('button', {
-      name: 'Relevant experience 5 Certifications 2 Technical skills 12',
+      name: 'Relevant experience 2 Certifications 3 Technical skills 2',
     });
 
     expect(disclosure.getAttribute('aria-expanded')).toBe('false');
@@ -126,7 +126,11 @@ describe('DoraCapabilityCard', () => {
         .getAllByTestId('dora-capability-evidence-group-label')
         .map((label) => label.parentElement?.textContent),
     ).toEqual(['Certifications', 'Technical skills']);
-    expect(disclosure.closest('[data-testid="dora-capability-card"]')?.querySelectorAll('.astryx-badge')).toHaveLength(0);
+    expect(
+      disclosure
+        .closest('[data-testid="dora-capability-card"]')
+        ?.querySelectorAll('.astryx-badge'),
+    ).toHaveLength(0);
   });
 
   it('includes learning evidence in the disclosure count', () => {
@@ -135,7 +139,7 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
+        description={continuousIntegration.description}
         evidence={[
           evidence({
             id: 'learning',
@@ -153,100 +157,37 @@ describe('DoraCapabilityCard', () => {
   it.each([
     [
       testAutomation,
-      'Built automated test coverage across database-backed services, affected quality gates, service generators, Prometheus rules, and container health checks.',
-      [
-        'PostgreSQL test environments',
-        'Alert-rule tests',
-        'Container smoke tests',
-        'Generator tests',
-        'Affected-change quality gates',
-      ],
-      [
-        'AWS CodeBuild',
-        'PostgreSQL',
-        'AWS Systems Manager Parameter Store',
-        'Jest',
-        'Testcontainers',
-        'Nx',
-        'GitHub Actions',
-        'Docker',
-        'TypeScript',
-        'Prometheus',
-        'promtool',
-      ],
+      'Synthetic Tests evidence summary.',
+      ['Quality Gates', 'Automated Test Suite'],
+      ['TypeScript', 'Storybook'],
     ],
     [
       monitoringObservability,
-      'Built a version-controlled cloud native observability platform with tested workload alerts, routed notifications, suppression controls, and encrypted alert destinations.',
-      [
-        'Observability stack',
-        'Workload alerts',
-        'Notification routing',
-        'Alert suppression',
-        'Encrypted destinations',
-      ],
-      [
-        'Prometheus',
-        'promtool',
-        'Alertmanager',
-        'Loki',
-        'Grafana',
-        'Alloy',
-        'Kubernetes',
-        'Helm',
-        'Argo CD',
-        'Kustomize',
-        'Sealed Secrets',
-        'AWS EventBridge',
-        'AWS Lambda',
-      ],
+      'Synthetic Observability evidence summary.',
+      ['Telemetry Platform'],
+      ['Prometheus', 'Grafana'],
     ],
     [
       pervasiveSecurity,
-      'Implemented Terraform-managed least-privilege access, complete MFA coverage, identity security alerting, IRSA workload identity, and encrypted secret delivery.',
-      [
-        'Terraform scoped IAM',
-        'MFA coverage',
-        'IAM security alerts',
-        'Shared IRSA modules',
-        'Automated secret delivery',
-      ],
-      [
-        'Terraform',
-        'AWS IAM',
-        'IRSA',
-        'OpenID Connect',
-        'Kubernetes',
-        'Kubernetes RBAC',
-        'Sealed Secrets',
-        'Argo CD',
-        'AWS EventBridge',
-        'AWS Lambda',
-        'Docker',
-        'Amazon ECR',
-      ],
+      'Synthetic Security evidence summary.',
+      ['Access Control'],
+      ['Terraform'],
     ],
     [
       documentationQuality,
-      'Maintained a structured, indexed, and current documentation system, integrating documentation with engineering changes and cross-verifying operational claims.',
-      [
-        'Documentation corpus',
-        'Indexed solutions',
-        'Documentation currency',
-        'Docs with changes',
-        'Verified claims',
-      ],
-      ['Markdown', 'YAML', 'Git'],
+      'Synthetic Docs evidence summary.',
+      ['Documentation System'],
+      ['Markdown'],
     ],
   ] as const)(
-    'renders the exact production %s rows without internal dates',
+    'renders the evidence rows without internal dates (case %#)',
     (capability, summary, experienceLabels, skillTitles) => {
       const { container } = render(
         <DoraCapabilityCard
           capability={capability}
-          description={doraCapabilityDescriptions[capability.key]}
-          evidence={devOpsCapabilityEvidenceItems}
-          scores={curatedDevOpsCapabilityRadarScores}
+          description={capability.description}
+          evidence={evidenceItems}
+          scores={capabilityScores}
         />,
       );
 
@@ -260,7 +201,7 @@ describe('DoraCapabilityCard', () => {
       expect(screen.getByText(summary)).toBeTruthy();
       expect(rows.map((row) => row.getAttribute('data-group'))).toEqual(
         capability.key === 'monitoring-observability'
-          ? ['applied', 'certifications', 'skills']
+          ? ['applied', 'skills', 'learning']
           : ['applied', 'skills'],
       );
       expect(
@@ -290,18 +231,16 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousIntegration.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
     expect(
       screen.getByRole('heading', { name: 'Continuous Integration' }),
     ).toBeTruthy();
-    expect(
-      screen.getByText(doraCapabilityDescriptions['continuous-integration']),
-    ).toBeTruthy();
+    expect(screen.getByText(continuousIntegration.description)).toBeTruthy();
     expect(screen.getByTestId('dora-capability-card')).toBeTruthy();
   });
 
@@ -309,9 +248,9 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousIntegration.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
@@ -329,23 +268,23 @@ describe('DoraCapabilityCard', () => {
   it.each([
     [
       continuousIntegration,
-      doraCapabilityDescriptions['continuous-integration'],
-      'Built and evolved CI from reusable AWS CodePipeline and CodeBuild pipelines to monorepo GitHub Actions, with affected quality gates and immutable artifacts.',
+      continuousIntegration.description,
+      'Synthetic CI evidence summary.',
     ],
     [
       continuousDelivery,
-      doraCapabilityDescriptions['continuous-delivery'],
-      'Built approval-gated and GitOps delivery across AWS CodePipeline and GitHub Actions, with immutable artifacts, automated migrations, and reliable Kubernetes reconciliation.',
+      continuousDelivery.description,
+      'Synthetic Delivery evidence summary.',
     ],
   ] as const)(
-    'renders the %s description before its experience summary with uniform prose typography',
+    'renders the description before its experience summary with uniform prose typography (case %#)',
     (capability, description, summary) => {
       render(
         <DoraCapabilityCard
           capability={capability}
           description={description}
-          evidence={devOpsCapabilityEvidenceItems}
-          scores={curatedDevOpsCapabilityRadarScores}
+          evidence={evidenceItems}
+          scores={capabilityScores}
         />,
       );
 
@@ -368,13 +307,13 @@ describe('DoraCapabilityCard', () => {
     },
   );
 
-  it('renders the approved Continuous Delivery experience and skill rows', () => {
+  it('renders the Continuous Delivery experience and skill rows', () => {
     render(
       <DoraCapabilityCard
         capability={continuousDelivery}
-        description={doraCapabilityDescriptions['continuous-delivery']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousDelivery.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
@@ -383,79 +322,40 @@ describe('DoraCapabilityCard', () => {
     });
     const skillRow = screen.getByRole('list', { name: 'Technical skills' });
 
-    expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(skillRow).getAllByRole('listitem')).toHaveLength(14);
+    expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(skillRow).getAllByRole('listitem')).toHaveLength(4);
     expect(
       within(experienceRow)
         .getAllByRole('group')
         .map((group) => group.getAttribute('aria-label')),
     ).toEqual([
-      'Experience evidence: Approval-gated deployment automation',
-      'Experience evidence: Automated deployment process',
-      'Experience evidence: Version-controlled environment state',
-      'Experience evidence: Same package across environments',
-      'Experience evidence: Automated database migrations',
+      'Experience evidence: Pipeline Platform',
+      'Experience evidence: GitOps Handoff',
     ]);
   });
 
   it.each([
     [
       deploymentAutomation,
-      doraCapabilityDescriptions['deployment-automation'],
-      'Built merge-triggered deployment automation across environments, with generator-based onboarding, automated secret delivery, and deterministic Kubernetes rendering.',
+      deploymentAutomation.description,
+      'Synthetic Deploys evidence summary.',
       [
-        'Merge-triggered deployments',
-        'Environment-neutral deploys',
-        'Generator-based onboarding',
-        'Automated secret delivery',
-        'Deterministic overlays',
+        'Experience evidence: Pipeline Platform',
+        'Experience evidence: GitOps Handoff',
       ],
-      [
-        'AWS CodePipeline',
-        'Terraform',
-        'GitHub Actions',
-        'Argo CD',
-        'GitOps',
-        'Docker',
-        'Amazon ECR',
-        'Kubernetes',
-        'OpenID Connect',
-        'Nx',
-        'GitHub API',
-        'Kustomize',
-        'Sealed Secrets',
-      ],
-      ['applied', 'certifications', 'skills'],
+      ['AWS CodePipeline', 'Argo CD', 'Kubernetes', 'GitHub Actions'],
+      ['applied', 'skills'],
     ],
     [
       flexibleInfrastructure,
-      doraCapabilityDescriptions['flexible-infrastructure'],
-      'Built reusable Terraform and Kubernetes foundations with workload identity, scoped IAM, delivery-platform provisioning, and GitOps-managed environments.',
-      [
-        'Terraform cloud foundations',
-        'Shared IRSA modules',
-        'Terraform scoped IAM',
-        'Reusable Terraform CI pipelines',
-        'Version-controlled environment state',
-      ],
-      [
-        'Terraform',
-        'AWS',
-        'Kubernetes',
-        'kubectl',
-        'Helm',
-        'Docker',
-        'Amazon ECR',
-        'AWS IAM',
-        'IRSA',
-        'Kustomize',
-        'Argo CD',
-        'GitOps',
-      ],
+      flexibleInfrastructure.description,
+      'Synthetic Infrastructure evidence summary.',
+      ['Experience evidence: Cluster Operations', 'Project evidence: Homelab'],
+      ['Kubernetes', 'Terraform'],
       ['applied', 'certifications', 'skills'],
     ],
   ] as const)(
-    'renders the exact production %s evidence rows',
+    'renders the exact evidence rows (case %#)',
     (
       capability,
       description,
@@ -468,8 +368,8 @@ describe('DoraCapabilityCard', () => {
         <DoraCapabilityCard
           capability={capability}
           description={description}
-          evidence={devOpsCapabilityEvidenceItems}
-          scores={curatedDevOpsCapabilityRadarScores}
+          evidence={evidenceItems}
+          scores={capabilityScores}
         />,
       );
 
@@ -483,7 +383,9 @@ describe('DoraCapabilityCard', () => {
       expect(rows.map((row) => row.getAttribute('data-group'))).toEqual(
         expectedGroups,
       );
-      expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(5);
+      expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(
+        experienceLabels.length,
+      );
       expect(within(skillRow).getAllByRole('listitem')).toHaveLength(
         skillTitles.length,
       );
@@ -491,9 +393,7 @@ describe('DoraCapabilityCard', () => {
         within(experienceRow)
           .getAllByRole('group')
           .map((group) => group.getAttribute('aria-label')),
-      ).toEqual(
-        experienceLabels.map((label) => `Experience evidence: ${label}`),
-      );
+      ).toEqual(experienceLabels);
       expect(
         within(skillRow)
           .getAllByRole('group')
@@ -505,39 +405,27 @@ describe('DoraCapabilityCard', () => {
   it.each([
     [
       versionControl,
-      doraCapabilityDescriptions['version-control'],
-      'Built and maintained version-controlled delivery platforms spanning reusable Terraform pipelines and GitOps-managed Kubernetes environments, with traceable infrastructure, configuration, automation, and database changes.',
-      [
-        'Reusable Terraform CI pipelines',
-        'Automated deployment process',
-        'Version-controlled environment state',
-        'Automated database migrations',
-        'Merge-preserved history',
-      ],
-      13,
+      versionControl.description,
+      'Synthetic Versioning evidence summary.',
+      ['Pipeline Platform', 'GitOps Handoff', 'Short Branch Flow'],
+      3,
     ],
     [
       trunkBasedDevelopment,
-      doraCapabilityDescriptions['trunk-based-development'],
-      'Created and maintained single-trunk delivery repositories, integrating short-lived branches and small change batches with merge-preserved history and affected quality gates.',
-      [
-        'Single trunk repositories',
-        'Short-lived branch flow',
-        'Small change landings',
-        'Affected-change quality gates',
-        'Merge-preserved history',
-      ],
-      6,
+      trunkBasedDevelopment.description,
+      'Synthetic Trunk evidence summary.',
+      ['Short Branch Flow'],
+      1,
     ],
   ] as const)(
-    'renders %s with its curated summary before technical skills',
+    'renders the evidence summary before technical skills (case %#)',
     (capability, description, summary, experienceLabels, skillCount) => {
       const { container } = render(
         <DoraCapabilityCard
           capability={capability}
           description={description}
-          evidence={devOpsCapabilityEvidenceItems}
-          scores={curatedDevOpsCapabilityRadarScores}
+          evidence={evidenceItems}
+          scores={capabilityScores}
         />,
       );
 
@@ -549,7 +437,9 @@ describe('DoraCapabilityCard', () => {
       expect(screen.getByText(summary)).toBeTruthy();
       expect(experienceRow).toBeTruthy();
       expect(skillRow).toBeTruthy();
-      expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(5);
+      expect(within(experienceRow).getAllByRole('listitem')).toHaveLength(
+        experienceLabels.length,
+      );
       expect(within(skillRow).getAllByRole('listitem')).toHaveLength(
         skillCount,
       );
@@ -564,8 +454,8 @@ describe('DoraCapabilityCard', () => {
         experienceRow.compareDocumentPosition(skillRow) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(container.textContent).not.toContain('2024-02-28');
-      expect(container.textContent).not.toContain('2026-08-09');
+      expect(container.textContent).not.toContain('2024-02-01');
+      expect(container.textContent).not.toContain('2026-01-15');
     },
   );
 
@@ -573,15 +463,23 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={versionControl}
-        description={doraCapabilityDescriptions['version-control']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={versionControl.description}
+        evidence={['GitHub', 'AWS CodePipeline', 'Conventional Commits'].map(
+          (title) =>
+            evidence({
+              id: title,
+              title,
+              label: undefined,
+              type: 'skill',
+              capabilityKeys: ['version-control'],
+            }),
+        )}
       />,
     );
 
     const skillRow = screen.getByRole('list', { name: 'Technical skills' });
     const skillTokens = within(skillRow).getAllByTestId('skill-token');
-    expect(skillTokens).toHaveLength(13);
+    expect(skillTokens).toHaveLength(3);
     expect(
       screen.getByRole('group', { name: 'Skill evidence: GitHub' }),
     ).toBeTruthy();
@@ -621,14 +519,13 @@ describe('DoraCapabilityCard', () => {
   });
 
   it('does not render a summary for capabilities without one', () => {
-    const description =
-      doraCapabilityDescriptions['flexible-infrastructure'];
+    const description = flexibleInfrastructure.description;
 
     render(
       <DoraCapabilityCard
         capability={flexibleInfrastructure}
         description={description}
-        evidence={devOpsCapabilityEvidenceItems}
+        evidence={evidenceItems}
         scores={undefined}
       />,
     );
@@ -647,9 +544,9 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={flexibleInfrastructure}
-        description={doraCapabilityDescriptions['flexible-infrastructure']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={flexibleInfrastructure.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
@@ -678,7 +575,7 @@ describe('DoraCapabilityCard', () => {
       within(certificationRow)
         .getAllByRole('doc-noteref')
         .map((citation) => citation.textContent),
-    ).toEqual(['KCNA', 'CKA']);
+    ).toEqual(['KCNA', 'CKA', 'CKAD']);
     expect(
       experienceRow.compareDocumentPosition(certificationRow) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -689,57 +586,30 @@ describe('DoraCapabilityCard', () => {
     ).toBeTruthy();
   });
 
-  it.each([
-    [continuousDelivery, ['CKAD']],
-    [deploymentAutomation, ['CKAD']],
-    [monitoringObservability, ['CKA', 'CKAD']],
-    [flexibleInfrastructure, ['KCNA', 'CKA']],
-  ] as const)(
-    'renders the approved %s certification citations in registry order',
-    (capability, certificationLabels) => {
-      render(
-        <DoraCapabilityCard
-          capability={capability}
-          description={doraCapabilityDescriptions[capability.key]}
-          evidence={devOpsCapabilityEvidenceItems}
-          scores={curatedDevOpsCapabilityRadarScores}
-        />,
-      );
-
-      expect(
-        within(screen.getByRole('list', { name: 'Certifications' }))
-          .getAllByRole('doc-noteref')
-          .map((citation) => citation.textContent),
-      ).toEqual(certificationLabels);
-    },
-  );
-
   it('omits the certification row for unaffected capabilities', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousIntegration.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
-    expect(
-      screen.queryByRole('list', { name: 'Certifications' }),
-    ).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Certifications' })).toBeNull();
   });
 
   it('delegates evidence rendering to CapabilityEvidence', () => {
     render(
       <DoraCapabilityCard
         capability={flexibleInfrastructure}
-        description={doraCapabilityDescriptions['flexible-infrastructure']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={flexibleInfrastructure.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
-    expect(screen.getAllByTestId('skill-token')).toHaveLength(12);
+    expect(screen.getAllByTestId('skill-token')).toHaveLength(2);
     expect(
       screen.getByRole('group', { name: 'Skill evidence: Kubernetes' }),
     ).toBeTruthy();
@@ -757,9 +627,9 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousIntegration.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
@@ -768,8 +638,8 @@ describe('DoraCapabilityCard', () => {
     });
     const skillRow = screen.getByRole('list', { name: 'Technical skills' });
 
-    expect(within(appliedRow).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(skillRow).getAllByRole('listitem')).toHaveLength(13);
+    expect(within(appliedRow).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(skillRow).getAllByRole('listitem')).toHaveLength(3);
     expect(appliedRow.getAttribute('data-group')).toBe('applied');
     expect(skillRow.getAttribute('data-group')).toBe('skills');
 
@@ -778,11 +648,8 @@ describe('DoraCapabilityCard', () => {
         .getAllByRole('group')
         .map((group) => group.getAttribute('aria-label')),
     ).toEqual([
-      'Experience evidence: Reusable Terraform CI pipelines',
-      'Experience evidence: Automated pull-request test gates',
-      'Experience evidence: Affected-change quality gates',
-      'Experience evidence: Automated deployment process',
-      'Experience evidence: Reliable Kustomize tag updates',
+      'Experience evidence: Quality Gates',
+      'Experience evidence: Automated Test Suite',
     ]);
   });
 
@@ -790,7 +657,7 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
+        description={continuousIntegration.description}
         evidence={[
           evidence({
             id: 'ci',
@@ -823,9 +690,9 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
-        evidence={devOpsCapabilityEvidenceItems}
-        scores={curatedDevOpsCapabilityRadarScores}
+        description={continuousIntegration.description}
+        evidence={evidenceItems}
+        scores={capabilityScores}
       />,
     );
 
@@ -839,7 +706,7 @@ describe('DoraCapabilityCard', () => {
     render(
       <DoraCapabilityCard
         capability={continuousIntegration}
-        description={doraCapabilityDescriptions['continuous-integration']}
+        description={continuousIntegration.description}
         evidence={[]}
         scores={[]}
       />,

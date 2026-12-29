@@ -3,8 +3,12 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 
+import {
+  portfolioData,
+  renderWithPortfolioData,
+} from '../test-support/render-with-portfolio-data';
+
 import App, { AppProviders, AppRoutes } from './app';
-import { skills } from './skills/skill-list.data';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -52,7 +56,7 @@ function LocationProbe() {
 }
 
 function renderAppRoutes(path: string, includeLocation = false) {
-  return render(
+  return renderWithPortfolioData(
     <MemoryRouter initialEntries={[path]}>
       <AppProviders>
         {includeLocation ? <LocationProbe /> : null}
@@ -63,7 +67,7 @@ function renderAppRoutes(path: string, includeLocation = false) {
 }
 
 function renderRootAppRoutes(path: string) {
-  return render(
+  return renderWithPortfolioData(
     <MemoryRouter basename="/" initialEntries={[path]}>
       <AppProviders>
         <AppRoutes />
@@ -99,12 +103,10 @@ describe('App', () => {
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(window.localStorage.getItem('theme-mode')).toBe('light');
-    expect(
-      getByRole('button', { name: 'Switch to dark mode' }),
-    ).toBeTruthy();
+    expect(getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy();
   });
 
-  it('renders the home route inside the global navigation frame', () => {
+  it('renders the home route inside the global navigation frame', async () => {
     const {
       getAllByTestId,
       getByLabelText,
@@ -112,9 +114,10 @@ describe('App', () => {
       getByText,
       queryByLabelText,
       queryByRole,
+      findByRole,
       queryByText,
     } = render(<App />);
-    const main = getByRole('main', { name: 'Home' });
+    const main = await findByRole('main', { name: 'Home' });
     const navigation = getByRole('navigation', { name: 'Global navigation' });
     const shell = navigation.closest('[data-height="fill"]');
 
@@ -157,8 +160,9 @@ describe('App', () => {
   });
 
   it('navigates from home search to the selected skill page', async () => {
-    const { getByRole, queryByRole } = render(<App />);
+    const { findByRole, getByRole, queryByRole } = render(<App />);
 
+    await findByRole('main', { name: 'Home' });
     fireEvent.click(getByRole('button', { name: 'Search' }));
     fireEvent.change(getByRole('combobox', { name: 'Search' }), {
       target: { value: 'terraform' },
@@ -176,14 +180,30 @@ describe('App', () => {
     expect(queryByRole('main', { name: 'Home' })).toBeNull();
   });
 
-  it('does not render generic navigation or desktop shell content', () => {
-    const { getByRole, queryByLabelText, queryByText } = render(<App />);
+  it('does not render generic navigation or desktop shell content', async () => {
+    const { findByRole, getByRole, queryByLabelText, queryByText } = render(
+      <App />,
+    );
 
+    await findByRole('main', { name: 'Home' });
     expect(getByRole('link', { name: 'Home' })).toBeTruthy();
     expect(queryByLabelText('Primary navigation')).toBeNull();
     expect(queryByText('Generic Layout Skeleton')).toBeNull();
     expect(queryByText('Content Region')).toBeNull();
     expect(queryByText('Footer Region')).toBeNull();
+  });
+});
+
+describe('App before the portfolio data is ready', () => {
+  it('waits for the data before it decides that a skill does not exist', async () => {
+    window.history.replaceState({}, '', '/skills/not-real');
+    const { findByRole, getByRole, queryByRole } = render(<App />);
+
+    expect(getByRole('main', { name: 'Loading portfolio data' })).toBeTruthy();
+    expect(queryByRole('heading', { name: 'Skill not found' })).toBeNull();
+    expect(
+      await findByRole('heading', { name: 'Skill not found' }),
+    ).toBeTruthy();
   });
 });
 
@@ -200,7 +220,9 @@ describe('AppRoutes', () => {
     (path, pageHeading) => {
       const { getByRole, queryByRole } = renderRootAppRoutes(path);
 
-      expect(getByRole('heading', { level: 1, name: pageHeading })).toBeTruthy();
+      expect(
+        getByRole('heading', { level: 1, name: pageHeading }),
+      ).toBeTruthy();
       expect(
         queryByRole('heading', { level: 1, name: 'Skill not found' }),
       ).toBeNull();
@@ -250,85 +272,57 @@ describe('AppRoutes', () => {
     const steps = within(stepper)
       .getAllByRole('listitem')
       .filter((step) => step.parentElement === stepper);
-    const expectedTitles = [
-      'Learn a Programming Language',
-      'Operating System',
-      'Terminal Knowledge',
-      'Version Control Systems',
-      'VCS Hosting',
-      'Containers',
-      'What is and how to setup X ?',
-      'Networking & Protocols',
-      'Cloud Providers',
-      'Serverless',
-      'Provisioning',
-      'Configuration Management',
-      'CI / CD Tools',
-      'Secret Management',
-      'Infrastructure Monitoring',
-      'Logs Management',
-      'Container Orchestration',
-      'Application Monitoring',
-      'Artifact Management',
-      'GitOps',
-      'Service Mesh',
-      'Cloud Design Patterns',
-    ];
+    const step = (id: string) =>
+      steps[portfolioData.roadmapItems.findIndex((item) => item.id === id)];
 
     expect(
       getByRole('heading', { level: 2, name: 'DevOps roadmap' }),
     ).toBeTruthy();
     expect(getByText('About roadmap.sh')).toBeTruthy();
-    expect(steps).toHaveLength(22);
+    expect(steps).toHaveLength(portfolioData.roadmapItems.length);
 
-    for (const [index, title] of expectedTitles.entries()) {
+    for (const [index, { title }] of portfolioData.roadmapItems.entries()) {
       expect(within(steps[index]).getByText(title)).toBeTruthy();
     }
 
-    expect(within(steps[5]).getByText('completed')).toBeTruthy();
+    expect(within(step('containers')).getByText('completed')).toBeTruthy();
     expect(
-      within(steps[5]).getByText(
-        'Package applications with their dependencies to create portable, isolated, and repeatable runtime environments.',
-      ),
-    ).toBeTruthy();
-    expect(
-      within(steps[5]).getByRole('link', { name: /Docker/i }).getAttribute(
-        'href',
-      ),
+      within(step('containers'))
+        .getByRole('link', { name: /Docker/i })
+        .getAttribute('href'),
     ).toBe('/skills/docker');
 
-    expect(within(steps[18]).getByText('completed')).toBeTruthy();
     expect(
-      within(steps[18]).getByText(
-        'Store, version, secure, and distribute build outputs through controlled artifact repositories.',
-      ),
+      within(step('artifact-management')).getByText('completed'),
     ).toBeTruthy();
     expect(
-      within(steps[18]).getByRole('link', { name: 'Amazon ECR' }).getAttribute(
-        'href',
-      ),
+      within(step('artifact-management'))
+        .getByRole('link', { name: 'Amazon ECR' })
+        .getAttribute('href'),
     ).toBe('/skills/amazon-ecr');
     expect(
-      within(steps[18])
+      within(step('artifact-management'))
         .getByRole('link', { name: 'GitHub Packages' })
         .getAttribute('href'),
     ).toBe('/skills/github-packages');
-    expect(steps[20].getAttribute('aria-disabled')).toBe('true');
+    expect(step('service-mesh').getAttribute('aria-disabled')).toBe('true');
 
-    expect(within(steps[16]).getByText('completed')).toBeTruthy();
     expect(
-      within(steps[16])
-        .getByRole('doc-noteref', { name: 'Citation 1: CKA' })
+      within(step('container-orchestration')).getByText('completed'),
+    ).toBeTruthy();
+    expect(
+      within(step('container-orchestration'))
+        .getByRole('doc-noteref', { name: 'Citation 2: CKA' })
         .getAttribute('href'),
-    ).toBe(
-      'https://ti-user-certificates.s3.amazonaws.com/e0df7fbf-a057-42af-8a1f-590912be5460/10cf307b-dcb8-5917-a301-c854a583ed97-gunwoo-kim-02c68021-40fe-473f-8087-6309221395ca-certificate.pdf',
-    );
+    ).toBe('https://example.test/certificates/cka.pdf');
 
-    expect(within(steps[21]).getByText('completed')).toBeTruthy();
-    expect(within(steps[21]).getByText('Retry')).toBeTruthy();
     expect(
-      queryByRole('group', { name: 'DevOps roadmap diagram' }),
-    ).toBeNull();
+      within(step('cloud-design-patterns')).getByText('completed'),
+    ).toBeTruthy();
+    expect(
+      within(step('cloud-design-patterns')).getByText('Retry'),
+    ).toBeTruthy();
+    expect(queryByRole('group', { name: 'DevOps roadmap diagram' })).toBeNull();
     expect(container.querySelector('.react-flow__viewport')).toBeNull();
   });
 
@@ -351,7 +345,7 @@ describe('AppRoutes', () => {
   });
 
   it.each([
-    ['description', 'scoped IAM'],
+    ['description', 'Synthetic Terraform description'],
     ['category', 'IaC'],
     ['keyword', 'provisioning'],
   ])(
@@ -375,6 +369,7 @@ describe('AppRoutes', () => {
     const { getByRole } = renderAppRoutes('/skills');
     const main = getByRole('main', { name: 'Skills' });
     const links = within(main).getAllByRole('link');
+    const { skills } = portfolioData;
     const expectedSkills = [...skills].sort((left, right) =>
       left.name.localeCompare(right.name),
     );
@@ -392,9 +387,7 @@ describe('AppRoutes', () => {
     const { getByRole, queryByRole } = renderAppRoutes('/skills/kubernetes');
 
     expect(getByRole('heading', { level: 1, name: 'Kubernetes' })).toBeTruthy();
-    expect(
-      getByRole('heading', { level: 2, name: 'Experience' }),
-    ).toBeTruthy();
+    expect(getByRole('heading', { level: 2, name: 'Experience' })).toBeTruthy();
     expect(
       queryByRole('heading', { level: 2, name: 'In practice' }),
     ).toBeNull();

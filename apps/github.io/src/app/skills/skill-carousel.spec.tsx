@@ -1,11 +1,16 @@
-import { render, within } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import { Carousel } from '@astryxdesign/core/Carousel';
 import { VStack } from '@astryxdesign/core/Layout';
 import type { MockInstance } from 'vitest';
 import { vi } from 'vitest';
 
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillCarousel } from './skill-carousel';
-import { sampleSkills } from './skill-list.data';
+
+const { skills } = portfolioData;
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -39,23 +44,23 @@ describe('SkillCarousel', () => {
 
   it('renders one skill card for each supplied skill', () => {
     const { getAllByTestId, getByRole } = render(
-      <SkillCarousel skills={sampleSkills.slice(0, 3)} />,
+      <SkillCarousel skills={skills.slice(0, 3)} />,
     );
 
     expect(getAllByTestId('skill-card')).toHaveLength(3);
-    expect(getByRole('heading', { name: sampleSkills[0].name })).toBeTruthy();
-    expect(getByRole('heading', { name: sampleSkills[1].name })).toBeTruthy();
-    expect(getByRole('heading', { name: sampleSkills[2].name })).toBeTruthy();
+    expect(getByRole('heading', { name: skills[0].name })).toBeTruthy();
+    expect(getByRole('heading', { name: skills[1].name })).toBeTruthy();
+    expect(getByRole('heading', { name: skills[2].name })).toBeTruthy();
   });
 
   it('lets carousel skill cards keep their content-driven Card height', () => {
-    const { container } = render(<SkillCarousel skills={sampleSkills} />);
+    const { container } = render(<SkillCarousel skills={skills} />);
     const cardStyles = Array.from(
       container.querySelectorAll('.astryx-card'),
       (card) => card.getAttribute('style') ?? '',
     );
 
-    expect(cardStyles).toHaveLength(sampleSkills.length);
+    expect(cardStyles).toHaveLength(skills.length);
     expect(cardStyles.every((style) => !style.includes('--x-height'))).toBe(
       true,
     );
@@ -65,7 +70,7 @@ describe('SkillCarousel', () => {
   });
 
   it('opts into carousel-scoped equal-height card layout', () => {
-    const { getByLabelText } = render(<SkillCarousel skills={sampleSkills} />);
+    const { getByLabelText } = render(<SkillCarousel skills={skills} />);
 
     expect(getByLabelText('Skills carousel').className).toContain(
       'skill-carousel',
@@ -88,18 +93,10 @@ describe('SkillCarousel', () => {
         <SkillCarousel
           ariaLabel="Padded skills"
           padding={4}
-          skills={sampleSkills.slice(0, 2)}
+          skills={skills.slice(0, 2)}
         />
-        <SkillCarousel
-          ariaLabel="Default skills"
-          skills={sampleSkills.slice(0, 2)}
-        />
-        <Carousel
-          aria-label="Padded control"
-          gap={3}
-          hasSnap
-          padding={4}
-        >
+        <SkillCarousel ariaLabel="Default skills" skills={skills.slice(0, 2)} />
+        <Carousel aria-label="Padded control" gap={3} hasSnap padding={4}>
           <span>Padded control item</span>
         </Carousel>
         <Carousel aria-label="Default control" gap={3} hasSnap>
@@ -150,7 +147,7 @@ describe('SkillCarousel', () => {
 
   it('uses a non-visible carousel accessibility label without rendering a visible label', () => {
     const { getByLabelText, queryByRole } = render(
-      <SkillCarousel skills={sampleSkills.slice(0, 2)} />,
+      <SkillCarousel skills={skills.slice(0, 2)} />,
     );
 
     expect(getByLabelText('Skills carousel')).toBeTruthy();
@@ -159,7 +156,7 @@ describe('SkillCarousel', () => {
 
   it('supports a reusable non-visible accessibility label', () => {
     const { getByLabelText, queryByRole } = render(
-      <SkillCarousel ariaLabel="Platform skills" skills={sampleSkills} />,
+      <SkillCarousel ariaLabel="Platform skills" skills={skills} />,
     );
 
     expect(getByLabelText('Platform skills')).toBeTruthy();
@@ -167,9 +164,7 @@ describe('SkillCarousel', () => {
   });
 
   it('supports rendering duplicate skill entries without duplicate-key warnings', () => {
-    render(
-      <SkillCarousel skills={[sampleSkills[0], sampleSkills[0]]} />,
-    );
+    render(<SkillCarousel skills={[skills[0], skills[0]]} />);
 
     expect(consoleErrorSpy).not.toHaveBeenCalledWith(
       expect.stringContaining('Encountered two children with the same key'),

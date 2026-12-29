@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { syntheticPortfolioDataset } from '@benkim0414/schema/fixtures';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -11,6 +12,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 import * as stylex from '@stylexjs/stylex';
 
+import {
+  PortfolioDataProvider,
+  StaticPortfolioDataProvider,
+} from './data/portfolio-data';
+import { loadPortfolioData } from './data/load-portfolio-data';
 import { GlobalNavigationLayout } from './global-navigation-layout';
 import { RouterLink } from './router-link';
 import { ThemeModeProvider, useThemeMode } from './theme-mode';
@@ -148,6 +154,8 @@ vi.mock('@astryxdesign/core/CommandPalette', () => ({
   ),
 }));
 
+vi.mock('./data/load-portfolio-data', () => ({ loadPortfolioData: vi.fn() }));
+
 function RouteContent() {
   return <p>Route content</p>;
 }
@@ -164,21 +172,34 @@ function TestTheme({ children }: { children: ReactNode }) {
   return <Theme mode={mode} theme={neutralTheme}>{children}</Theme>;
 }
 
-function renderGlobalLayout(initialEntry = '/') {
+function SyntheticDataProvider({ children }: { children: ReactNode }) {
+  return (
+    <StaticPortfolioDataProvider dataset={syntheticPortfolioDataset}>
+      {children}
+    </StaticPortfolioDataProvider>
+  );
+}
+
+function renderGlobalLayout(
+  initialEntry = '/',
+  DataProvider = SyntheticDataProvider,
+) {
   const view = render(
     <ThemeModeProvider>
       <TestTheme>
         <LinkProvider component={RouterLink}>
           <MemoryRouter initialEntries={[initialEntry]}>
             <Location />
-            <Routes>
-              <Route element={<GlobalNavigationLayout />}>
-                <Route index element={<RouteContent />} />
-                <Route path="roadmap" element={<RouteContent />} />
-                <Route path="skills" element={<RouteContent />} />
-                <Route path="skills/:skillId" element={<RouteContent />} />
-              </Route>
-            </Routes>
+            <DataProvider>
+              <Routes>
+                <Route element={<GlobalNavigationLayout />}>
+                  <Route index element={<RouteContent />} />
+                  <Route path="roadmap" element={<RouteContent />} />
+                  <Route path="skills" element={<RouteContent />} />
+                  <Route path="skills/:skillId" element={<RouteContent />} />
+                </Route>
+              </Routes>
+            </DataProvider>
           </MemoryRouter>
         </LinkProvider>
       </TestTheme>
@@ -203,6 +224,13 @@ function expectTooltipFor(control: HTMLElement, text: string) {
     );
 
   expect(matchingTooltip).toBeTruthy();
+}
+
+function isDisabledControl(control: HTMLElement): boolean {
+  return (
+    control.hasAttribute('disabled') ||
+    control.getAttribute('aria-disabled') === 'true'
+  );
 }
 
 describe('GlobalNavigationLayout', () => {
@@ -328,7 +356,7 @@ describe('GlobalNavigationLayout', () => {
 
     expect(search.getAttribute('placeholder')).toBe('Search skills...');
     expect(
-      within(drawer).getByRole('link', { name: 'Alertmanager' }),
+      within(drawer).getByRole('link', { name: 'Prometheus' }),
     ).toBeTruthy();
 
     fireEvent.change(search, { target: { value: 'terraform' } });
@@ -339,7 +367,7 @@ describe('GlobalNavigationLayout', () => {
       ),
     ).toBe('/skills/terraform');
     expect(
-      within(drawer).queryByRole('link', { name: 'Alertmanager' }),
+      within(drawer).queryByRole('link', { name: 'Prometheus' }),
     ).toBeNull();
 
     fireEvent.click(
@@ -348,7 +376,7 @@ describe('GlobalNavigationLayout', () => {
 
     expect(search.getAttribute('value')).toBe('');
     expect(
-      within(drawer).getByRole('link', { name: 'Alertmanager' }),
+      within(drawer).getByRole('link', { name: 'Prometheus' }),
     ).toBeTruthy();
 
     fireEvent.change(search, { target: { value: 'terraform' } });
@@ -365,7 +393,7 @@ describe('GlobalNavigationLayout', () => {
         .getAttribute('value'),
     ).toBe('');
     expect(
-      within(drawer).getByRole('link', { name: 'Alertmanager' }),
+      within(drawer).getByRole('link', { name: 'Prometheus' }),
     ).toBeTruthy();
   });
 
@@ -475,7 +503,9 @@ describe('GlobalNavigationLayout', () => {
       <Theme theme={neutralTheme}>
         <ThemeModeProvider>
           <MemoryRouter initialEntries={['/roadmap']}>
-            <GlobalNavigationLayout />
+            <SyntheticDataProvider>
+              <GlobalNavigationLayout />
+            </SyntheticDataProvider>
             <IconButton
               href="/"
               icon={<span />}
@@ -582,7 +612,7 @@ describe('GlobalNavigationLayout', () => {
     fireEvent.click(getByRole('button', { name: 'Search' }));
 
     expect(getAllByRole('option').map((option) => option.textContent)).toEqual(
-      expect.arrayContaining(['CKA', 'Terraform', 'benkim0414/dotfiles']),
+      expect.arrayContaining(['CKA', 'Terraform', 'example/dotfiles']),
     );
     expect(
       Array.from(getByRole('listbox').children).map(
@@ -597,19 +627,88 @@ describe('GlobalNavigationLayout', () => {
 
     fireEvent.click(getByRole('button', { name: 'Search' }));
     fireEvent.click(getByRole('option', { name: 'CKA' }));
-    fireEvent.click(getByRole('option', { name: 'benkim0414/dotfiles' }));
+    fireEvent.click(getByRole('option', { name: 'example/dotfiles' }));
 
     expect(open).toHaveBeenNthCalledWith(
       1,
-      'https://ti-user-certificates.s3.amazonaws.com/e0df7fbf-a057-42af-8a1f-590912be5460/10cf307b-dcb8-5917-a301-c854a583ed97-gunwoo-kim-02c68021-40fe-473f-8087-6309221395ca-certificate.pdf',
+      'https://example.test/certificates/cka.pdf',
       '_blank',
       'noopener,noreferrer',
     );
     expect(open).toHaveBeenNthCalledWith(
       2,
-      'https://github.com/benkim0414/dotfiles',
+      'https://example.test/projects/dotfiles',
       '_blank',
       'noopener,noreferrer',
     );
+  });
+});
+
+describe('GlobalNavigationLayout before the portfolio data is ready', () => {
+  const loadMock = vi.mocked(loadPortfolioData);
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    mediaMatches.clear();
+    mediaListeners.clear();
+    loadMock.mockReset();
+  });
+
+  it('renders the navigation, disables search, and shows the skeleton', async () => {
+    let finishLoad: (dataset: typeof syntheticPortfolioDataset) => void = () =>
+      undefined;
+    loadMock.mockReturnValue(
+      new Promise((resolve) => {
+        finishLoad = resolve;
+      }),
+    );
+    const { findByText, getByRole, queryByRole, queryByText } =
+      renderGlobalLayout('/', PortfolioDataProvider);
+    const search = getByRole('button', { name: 'Search' });
+
+    expect(getByRole('link', { name: 'Home' })).toBeTruthy();
+    expect(getByRole('main', { name: 'Loading portfolio data' })).toBeTruthy();
+    expect(getByRole('contentinfo')).toBeTruthy();
+    expect(queryByText('Route content')).toBeNull();
+    expect(isDisabledControl(search)).toBe(true);
+    fireEvent.click(search);
+    expect(queryByRole('dialog', { name: 'Search' })).toBeNull();
+
+    fireEvent.click(getByRole('button', { name: 'Navigation' }));
+    const drawer = getByRole('dialog', { name: 'Navigation' });
+    const skillSearch = within(drawer).getByRole('textbox', {
+      name: 'Search skills',
+    });
+
+    expect(isDisabledControl(skillSearch)).toBe(true);
+    expect(within(drawer).getByRole('link', { name: 'Roadmap' })).toBeTruthy();
+    expect(within(drawer).queryByRole('link', { name: 'Terraform' })).toBeNull();
+
+    finishLoad(syntheticPortfolioDataset);
+
+    expect(await findByText('Route content')).toBeTruthy();
+    expect(queryByRole('main', { name: 'Loading portfolio data' })).toBeNull();
+    expect(isDisabledControl(search)).toBe(false);
+    expect(isDisabledControl(skillSearch)).toBe(false);
+  });
+
+  it('explains a failed load and loads the data again on request', async () => {
+    loadMock.mockRejectedValueOnce(new Error('No data'));
+    loadMock.mockResolvedValueOnce(syntheticPortfolioDataset);
+    const { findByRole, findByText, getByRole, getByText } = renderGlobalLayout(
+      '/skills',
+      PortfolioDataProvider,
+    );
+    const retry = await findByRole('button', { name: 'Try again' });
+
+    expect(getByText('The portfolio data is not available')).toBeTruthy();
+    expect(getByRole('main')).toBeTruthy();
+    expect(isDisabledControl(getByRole('button', { name: 'Search' }))).toBe(
+      true,
+    );
+
+    fireEvent.click(retry);
+
+    expect(await findByText('Route content')).toBeTruthy();
   });
 });

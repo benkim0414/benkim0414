@@ -1,17 +1,22 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { resolveSkillDetail } from './skill-detail-resolver';
-import { skillDetailSources } from './skill-detail-sources';
 import type { ResolvedSkillDetail } from './skill-detail.types';
 import {
   SkillTableDetailLayout,
   type SkillTableDetailLayoutProps,
 } from './skill-table-detail-layout';
 import { COMPACT_SURFACE_QUERY, TABLE_QUERY } from './skill-table-responsive';
+
+const { skillDetailSources } = portfolioData;
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<
@@ -62,7 +67,9 @@ function requiredDetail(skillId: string): ResolvedSkillDetail {
 function LocationProbe() {
   const location = useLocation();
 
-  return <output data-testid="location">{`${location.pathname}${location.hash}`}</output>;
+  return (
+    <output data-testid="location">{`${location.pathname}${location.hash}`}</output>
+  );
 }
 
 const kubernetesDetail = requiredDetail('kubernetes');
@@ -78,7 +85,10 @@ function renderLayout({
   return {
     onClose,
     ...render(
-      <MemoryRouter basename="/portfolio" initialEntries={['/portfolio/skills']}>
+      <MemoryRouter
+        basename="/portfolio"
+        initialEntries={['/portfolio/skills']}
+      >
         <Theme theme={neutralTheme}>
           <SkillTableDetailLayout
             activeDetail={activeDetail}
@@ -188,9 +198,7 @@ describe('SkillTableDetailLayout', () => {
     const { getByRole } = renderLayout();
     const detailPanel = getByRole('region', { name: 'Kubernetes details' });
 
-    expect(
-      getByRole('heading', { level: 3, name: 'Experience' }),
-    ).toBeTruthy();
+    expect(getByRole('heading', { level: 3, name: 'Experience' })).toBeTruthy();
     expect(
       detailPanel.querySelector(
         `.astryx-badge[title="${
@@ -201,34 +209,44 @@ describe('SkillTableDetailLayout', () => {
     ).toBeTruthy();
     expect(detailPanel.textContent).toContain('Experience');
     const experience = kubernetesDetail.experiences.find((item) =>
-      item.title.includes('Production Kubernetes platform operations'),
+      item.title.includes('Example platform operations'),
     );
 
     expect(experience).toBeTruthy();
     const experienceItem = getByRole('link', {
-      name: /Production Kubernetes platform operations/,
+      name: /Example platform operations/,
     });
 
     expect(experienceItem.parentElement?.classList).toContain('astryx-item');
-    expect(experienceItem.parentElement?.querySelector('.astryx-item-end')).toBeNull();
+    expect(
+      experienceItem.parentElement?.querySelector('.astryx-item-end'),
+    ).toBeNull();
     expect(
       getByRole('list', { name: 'Skill experience' }).getAttribute('data-gap'),
     ).toBe('0');
     expect(
-      getByRole('list', { name: 'Supporting experience' }).getAttribute('data-gap'),
+      getByRole('list', { name: 'Supporting experience' }).getAttribute(
+        'data-gap',
+      ),
     ).toBe('0');
     expect(detailPanel.querySelectorAll('.astryx-card')).toHaveLength(0);
     expect(
       detailPanel.querySelectorAll('.astryx-collapsible-trigger'),
     ).toHaveLength(0);
     expect(experienceItem.parentElement?.textContent).toContain(
-      '3 highlights · 5 relevant skills',
+      '2 highlights · 3 relevant skills',
     );
-    expect(experienceItem.parentElement?.querySelector('span > div')).toBeNull();
-    expect(experienceItem.parentElement?.querySelector('.astryx-badge')).toBeNull();
+    expect(
+      experienceItem.parentElement?.querySelector('span > div'),
+    ).toBeNull();
+    expect(
+      experienceItem.parentElement?.querySelector('.astryx-badge'),
+    ).toBeNull();
     expect(detailPanel.textContent).not.toContain(experience?.summary);
     expect(detailPanel.querySelectorAll('.astryx-list')).toHaveLength(0);
-    expect(detailPanel.querySelectorAll('[aria-label="Relevant skills"]')).toHaveLength(0);
+    expect(
+      detailPanel.querySelectorAll('[aria-label="Relevant skills"]'),
+    ).toHaveLength(0);
   });
 
   it('keeps a long detail scroll scoped to the bounded desktop panel', () => {

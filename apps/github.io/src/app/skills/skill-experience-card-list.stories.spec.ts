@@ -8,9 +8,6 @@ describe('SkillExperienceCardList stories', () => {
     expect(MultipleExperiences.args?.experiences).toHaveLength(2);
     expect(
       MultipleExperiences.args?.experiences?.map((experience) => experience.id),
-    ).toEqual([
-      'aws-codepipeline-codebuild-multistage-delivery',
-      'kubernetes-gitops-runtime-operations',
-    ]);
+    ).toEqual(['example-delivery-pipeline', 'example-monorepo']);
   });
 });

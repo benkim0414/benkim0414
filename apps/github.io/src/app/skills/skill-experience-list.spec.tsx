@@ -1,18 +1,19 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, vi } from 'vitest';
 
-import { devOpsCapabilityEvidenceItems } from '../devops-capability-evidence/devops-capability-evidence.data';
-import { skills } from './skill-list.data';
+import {
+  portfolioData,
+  renderWithPortfolioData as render,
+} from '../../test-support/render-with-portfolio-data';
 import { SkillExperienceList } from './skill-experience-list';
 import { SkillDetailRoute } from './skill-detail-route';
 import { COMPACT_SURFACE_QUERY } from './skill-table-responsive';
 
-const experienceFixtures = devOpsCapabilityEvidenceItems.filter((item) =>
-  [
-    'argocd-environment-state-from-version-control',
-    'deterministic-kubernetes-overlays',
-  ].includes(item.id),
+const { evidenceItems, skills } = portfolioData;
+
+const experienceFixtures = evidenceItems.filter((item) =>
+  ['example-cluster-operations', 'example-gitops-handoff'].includes(item.id),
 );
 
 const originalMatchMedia = window.matchMedia;
@@ -23,11 +24,7 @@ afterEach(() => {
 
 function setCompactSurface(isCompact: boolean): void {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches:
-      query ===
-      COMPACT_SURFACE_QUERY
-        ? isCompact
-        : false,
+    matches: query === COMPACT_SURFACE_QUERY ? isCompact : false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -154,8 +151,8 @@ describe('SkillExperienceList', () => {
 
   it('starts collapsed on a coarse tablet compact surface and reveals distinct outcomes on request', () => {
     setCompactSurface(true);
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     expect(evidence).toBeDefined();
@@ -163,11 +160,11 @@ describe('SkillExperienceList', () => {
     render(<SkillExperienceList evidence={[evidence]} skills={skills} />);
 
     const disclosure = screen.getByRole('button', {
-      name: 'Highlights 1 Relevant skills 6',
+      name: 'Highlights 1 Relevant skills 4',
     });
 
     expect(disclosure.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('1 outcome · 6 skills')).toBeNull();
+    expect(screen.queryByText('1 outcome · 4 skills')).toBeNull();
 
     fireEvent.click(disclosure);
 
@@ -178,13 +175,15 @@ describe('SkillExperienceList', () => {
     expect(screen.getByText('Relevant skills').parentElement?.textContent).toBe(
       'Relevant skills',
     );
-    expect(disclosure.closest('.astryx-card')?.querySelectorAll('.astryx-badge')).toHaveLength(0);
+    expect(
+      disclosure.closest('.astryx-card')?.querySelectorAll('.astryx-badge'),
+    ).toHaveLength(0);
   });
 
   it('starts expanded on a non-compact surface', () => {
     setCompactSurface(false);
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     render(<SkillExperienceList evidence={[evidence]} skills={skills} />);
@@ -198,8 +197,8 @@ describe('SkillExperienceList', () => {
 
   it('preserves a disclosure choice through a compact-surface round trip', () => {
     setCompactSurface(false);
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
     const { rerender } = render(
       <SkillExperienceList evidence={[evidence]} skills={skills} />,
@@ -214,7 +213,7 @@ describe('SkillExperienceList', () => {
 
     expect(
       screen
-        .getByRole('button', { name: 'Highlights 1 Relevant skills 6' })
+        .getByRole('button', { name: 'Highlights 1 Relevant skills 4' })
         .getAttribute('aria-expanded'),
     ).toBe('false');
 
@@ -223,7 +222,7 @@ describe('SkillExperienceList', () => {
 
     expect(
       screen
-        .getByRole('button', { name: 'Highlights 1 Relevant skills 6' })
+        .getByRole('button', { name: 'Highlights 1 Relevant skills 4' })
         .getAttribute('aria-expanded'),
     ).toBe('false');
   });
@@ -276,8 +275,8 @@ describe('SkillExperienceList', () => {
   });
 
   it('renders evidence facts and relevant skill tokens when skill matches exist', () => {
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     expect(evidence).toBeDefined();
@@ -326,30 +325,27 @@ describe('SkillExperienceList', () => {
     expect(screen.getByText('GitHub Actions')).toBeTruthy();
     expect(screen.getByText('Argo CD')).toBeTruthy();
     expect(screen.getAllByText('Relevant skills')).toHaveLength(1);
-    expect(tokens).toHaveLength(6);
+    expect(tokens).toHaveLength(4);
     expect(tokens.every((token) => token.getAttribute('style') === null)).toBe(
       true,
     );
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/skills/github',
-      '/skills/github-actions',
-      '/skills/nx',
-      '/skills/amazon-ecr',
-      '/skills/kustomize',
+      '/skills/kubernetes',
       '/skills/argo-cd',
+      '/skills/kustomize',
+      '/skills/github-actions',
     ]);
   });
 
   it('does not repeat duplicate evidence facts inside the same card', () => {
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
-    const duplicateFact =
-      'Argo CD reconciles the version-controlled manifests.';
+    const duplicateFact = 'A synthetic fact that occurs two times.';
 
     expect(evidence).toBeDefined();
     if (!evidence?.details) {
-      throw new Error('Expected GitHub Actions evidence details fixture.');
+      throw new Error('Expected the GitOps handoff evidence details.');
     }
 
     const { getAllByText } = render(
@@ -363,7 +359,7 @@ describe('SkillExperienceList', () => {
                 evidence.summary,
                 duplicateFact,
                 duplicateFact,
-                'Deployment manifests stay reviewable before rollout.',
+                'Another synthetic fact.',
               ],
             },
           },
@@ -386,7 +382,10 @@ describe('SkillExperienceList', () => {
         evidence={[
           {
             ...evidence,
-            details: { facts: [evidence.summary] },
+            details: evidence.details && {
+              ...evidence.details,
+              facts: [evidence.summary],
+            },
           },
         ]}
       />,
@@ -403,21 +402,26 @@ describe('SkillExperienceList', () => {
 
   it('uses the relevant-skills row as the skills-only disclosure trigger', () => {
     setCompactSurface(true);
-    const [evidence] = devOpsCapabilityEvidenceItems.filter(
-      (item) => item.id === 'github-actions-gitops-handoff',
+    const [evidence] = evidenceItems.filter(
+      (item) => item.id === 'example-gitops-handoff',
     );
 
     expect(evidence).toBeDefined();
 
     render(
       <SkillExperienceList
-        evidence={[{ ...evidence, details: { facts: [] } }]}
+        evidence={[
+          {
+            ...evidence,
+            details: evidence.details && { ...evidence.details, facts: [] },
+          },
+        ]}
         skills={skills}
       />,
     );
 
     const disclosure = screen.getByRole('button', {
-      name: 'Relevant skills 6',
+      name: 'Relevant skills 4',
     });
 
     fireEvent.click(disclosure);
