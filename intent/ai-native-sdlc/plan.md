@@ -14,6 +14,10 @@
 - `.github/rulesets/main.json` (new): the ruleset for `main` (R8). The owner applies
   it. GitHub does not read this file.
 - `scripts/checks-workflow.test.mjs` (new): pins the three files above
+- `.github/workflows/commit-scopes.yml`, its test, and
+  `docs/agents/commit-scopes.md`: the push trigger runs only on `main`. Before, each
+  pull request commit had two `validate` results, and a failed push result could
+  block a valid pull request
 
 `pnpm check` runs all projects, not only affected ones. The full run takes about
 50 seconds, and it needs no comparison base.
