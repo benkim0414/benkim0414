@@ -18,6 +18,10 @@
   `docs/agents/commit-scopes.md`: the push trigger runs only on `main`. Before, each
   pull request commit had two `validate` results, and a failed push result could
   block a valid pull request
+- `apps/mcp/vitest.config.ts`: a test limit of 30 seconds. The first request in
+  `index.spec.ts` loads the whole Worker, and that load took more than 5 seconds in
+  the first `checks` run. This file is in `apps/mcp`, so the merge also starts
+  `Deploy backend`, with no change to the Workers
 
 `pnpm check` runs all projects, not only affected ones. The full run takes about
 50 seconds, and it needs no comparison base.
