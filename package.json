@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.16.0",
   "license": "MIT",
   "scripts": {
+    "check": "CI=true nx run-many -t lint,test,build && pnpm test:commit-scopes && pnpm test:release:github.io && pnpm test:astryx-agents && node --test scripts/backend-deploy-workflow.test.mjs scripts/checks-workflow.test.mjs",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "astryx:agents": "node scripts/refresh-astryx-agent-docs.mjs",
     "astryx:agents:check": "node scripts/check-astryx-agent-docs.mjs",
