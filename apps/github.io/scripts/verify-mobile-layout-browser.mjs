@@ -2564,13 +2564,12 @@ async function main() {
     );
 
     throwIfCancelled(cancellationSignal);
-    const tree = await bidi.command('browsingContext.getTree', { maxDepth: 0 });
+    // Firefox opens a privileged page (about:home) in its first tab, and it
+    // refuses browsingContext.setViewport there. Use an ordinary tab.
+    const { context } = await bidi.command('browsingContext.create', {
+      type: 'tab',
+    });
     throwIfCancelled(cancellationSignal);
-    assert(
-      tree.contexts.length > 0,
-      'Firefox did not expose a browsing context.',
-    );
-    const context = tree.contexts[0].context;
 
     await verifyRoutes(bidi, context, baseUrl, cancellationSignal);
     console.log(
