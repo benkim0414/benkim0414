@@ -61,8 +61,7 @@ A general "yes" to an idea is not an acceptance of a file that the user did not 
 Do the checks of the tier, in this order:
 
 1. `pnpm check`
-2. `/verify`, for the Normal and High tiers. Until `.claude/skills/verify/` exists,
-   follow `.cursor/skills/verify-github-io/SKILL.md`. Keep the screenshots or the output as
+2. `/verify`, for the Normal and High tiers. Keep the screenshots or the output as
    evidence.
 3. `/code-review`, or `/code-review high` for the High tier. Correct each Important
    finding, then do the checks again. After three review rounds, stop and examine the

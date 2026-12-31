@@ -44,6 +44,7 @@ test('pnpm check covers lint, tests, and builds of all projects and the reposito
     'pnpm test:astryx-agents',
     'scripts/backend-deploy-workflow.test.mjs',
     'scripts/checks-workflow.test.mjs',
+    '.claude/hooks/verification-gate.test.mjs',
   ])
     assert.ok(scripts.check?.includes(part), `pnpm check must run: ${part}`);
   assert.doesNotMatch(

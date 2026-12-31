@@ -22,8 +22,8 @@ Preconditions:
 - Theme may be dark or light; identity proof does not depend on theme.
 
 - **Open Home.** Navigate to `/`. Run `control-github-io browser navigate --url /` then `control-github-io browser ready --selector 'main[aria-label="Home"]'`. The main landmark `Home` is present and the heading text includes `DevOps engineering practice`.
-- **Confirm Top skills.** Run `control-github-io browser eval --expression 'Boolean(document.querySelector("#top-skills-title")) && Boolean(document.querySelector("[aria-label=\\"Highlighted skills\\"]"))'`. The expression returns `true`.
-- **Confirm DORA region.** Run `control-github-io browser eval --expression 'Boolean(document.querySelector("#dora-capabilities-title")) && Boolean(document.querySelector("[data-testid=\\"dora-capabilities-banner\\"]")) && document.querySelectorAll("[data-testid=\\"dora-capability-card\\"]").length > 0'`. The expression returns `true`.
+- **Confirm Top skills.** Run `control-github-io browser eval --expression 'Boolean(document.querySelector("#top-skills-title")) && Boolean(document.querySelector("[aria-label=\"Highlighted skills\"]"))'`. The expression returns `true`.
+- **Confirm DORA region.** Run `control-github-io browser eval --expression 'Boolean(document.querySelector("#dora-capabilities-title")) && Boolean(document.querySelector("[data-testid=\"dora-capabilities-banner\"]")) && document.querySelectorAll("[data-testid=\"dora-capability-card\"]").length > 0'`. The expression returns `true`.
 - **Show all skills.** Choose `Show all`. Run `control-github-io browser click --role link --name "Show all"` then `control-github-io browser ready --selector 'main[aria-labelledby="skills-page-title"]'`. The pathname is `/skills`.
 - **Proof.** Return to Home and capture identity. Run `control-github-io browser navigate --url /`, `control-github-io browser ready --selector 'main[aria-label="Home"]'`, `control-github-io browser snapshot --aria --path home/home.aria.txt`, and `control-github-io browser screenshot --path home/home.png`. Artifacts show the Home landmark and `DevOps engineering practice`.
 

@@ -6,17 +6,18 @@
  * evidence, and tear down only processes this run started.
  *
  * Usage (from repo root):
- *   node .cursor/skills/verify-github-io/scripts/control-github-io.mjs <command> ...
+ *   node .claude/skills/verify/scripts/control-github-io.mjs <command> ...
  *
  * Environment:
  *   GITHUB_IO_VERIFY_RUN_ID   optional run id (default: timestamp)
  *   GITHUB_IO_VERIFY_RUN_DIR  optional run directory (default: /tmp/github-io-verify-$RUN_ID)
  *   GITHUB_IO_PREVIEW_PORT    optional fixed preview port (default: ephemeral)
  *   GITHUB_IO_CDP_PORT        optional fixed Chrome CDP port (default: ephemeral)
- *   CHROME_BINARY             optional Chrome binary (default: google-chrome)
+ *   CHROME_BINARY             optional Chrome binary (default: the first of
+ *                             google-chrome and chromium on the PATH)
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -485,7 +486,21 @@ async function ensureBuild(skipBuild) {
   assert(existsSync(distIndex), `Build did not produce ${distIndex}.`);
 }
 
+function findChromeBinary() {
+  const configured = process.env.CHROME_BINARY?.trim();
+  const candidates = configured ? [configured] : ['google-chrome', 'chromium'];
+  const found = candidates.find(
+    (name) => spawnSync(name, ['--version'], { stdio: 'ignore' }).status === 0,
+  );
+  assert(
+    found,
+    `No browser found (${candidates.join(', ')}). Set CHROME_BINARY to a Chrome or Chromium program.`,
+  );
+  return found;
+}
+
 async function cmdLaunch(args) {
+  const chromeBinary = findChromeBinary();
   const skipBuild = args.includes('--skip-build');
   const runId = nowRunId();
   const runDir = resolveRunDir(runId);
@@ -516,8 +531,6 @@ async function cmdLaunch(args) {
     Number(process.env.GITHUB_IO_PREVIEW_PORT) || (await reservePort());
   const cdpPort =
     Number(process.env.GITHUB_IO_CDP_PORT) || (await reservePort());
-  const chromeBinary =
-    process.env.CHROME_BINARY?.trim() || 'google-chrome';
   const chromeProfile = mkdtempSync(
     resolve(tmpdir(), 'github-io-verify-chrome-'),
   );
@@ -549,6 +562,7 @@ async function cmdLaunch(args) {
       `--user-data-dir=${chromeProfile}`,
       '--headless=new',
       '--disable-gpu',
+      '--window-size=1280,900',
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-background-networking',

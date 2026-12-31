@@ -69,7 +69,12 @@ scopes `openwiki` and `codex` stay approved, because old commits use them.
 
 - `.cursor/skills/verify-github-io/` moves to `.claude/skills/verify/`. The script
   finds `google-chrome` or `chromium`. The feature files describe the data API and
-  get a new `data-loading.md` (R13)
+  get a new `data-loading.md` (R13). `scripts/data-api.mjs` (new) serves the
+  synthetic data set for that journey. The browser window is 1280 × 900, because the
+  default width is near the layout limit of 768 px. `.gitignore` gets `.wrangler/`
+  and `.dev.vars*`,
+  the local state of a Worker test. The temporary `/verify` notes in
+  `CLAUDE.md` and `/change` go away
 - `.claude/settings.json` (new): the `ask` rules, a `deny` rule for direct edits of
   `pnpm-lock.yaml`, and the hook (R16, R17)
 - `.claude/hooks/verification-gate.mjs` and its test (new). `pnpm check` runs the test

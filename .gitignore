@@ -61,6 +61,10 @@ storybook-static
 /apps/github.io/public/data/
 /apps/github.io/debug-storybook.log
 
+# local Worker state and secrets
+.wrangler/
+.dev.vars*
+
 # terraform local providers, plans, and state
 **/.terraform/
 *.tfstate

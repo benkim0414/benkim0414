@@ -31,8 +31,6 @@ highest matching tier applies.
 3. Start a bug fix with a failing test. Do not change that test in the fix.
 4. After three failed attempts on one check, stop and ask the owner.
 5. Report each check that you did not run, and the reason.
-6. Until `.claude/skills/verify/` exists, `/verify` means the steps in
-   `.cursor/skills/verify-github-io/SKILL.md`.
 
 GitHub Issues is only an inbox. An accepted idea moves to `intent/`.
 
