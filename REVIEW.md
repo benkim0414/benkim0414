@@ -36,5 +36,7 @@ failure. Do not report a possible problem that you did not trace in the code.
 
 - Problems that `pnpm check` finds, such as lint errors and test failures.
 - Formatting.
-- `pnpm-lock.yaml` and the managed Astryx block in `apps/github.io/AGENTS.md`.
+- Normal changes in `pnpm-lock.yaml`. Do report a new direct source, such as a tarball
+  or a different registry, and a change that has no reason in a `package.json` file.
+- The managed Astryx block in `apps/github.io/AGENTS.md`.
 - Old problems in lines that the diff does not change.
