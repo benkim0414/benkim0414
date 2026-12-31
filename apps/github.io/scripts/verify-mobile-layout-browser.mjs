@@ -12,10 +12,14 @@ const SUBPIXEL_TOLERANCE = 0.75;
 const appDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const viewports = [
   { width: 375, height: 667 },
+  { width: 767, height: 1024 },
   { width: 768, height: 1024 },
   { width: 820, height: 1180 },
   { width: 1280, height: 800 },
 ];
+// From this width the route links are in the top bar. Below it they are in the
+// Navigation drawer.
+const TOP_BAR_LINKS_MIN_WIDTH = 768;
 const shellScrollOwnerSelector = '.astryx-layout-content:has(> main)';
 const routes = [
   {
@@ -1610,6 +1614,63 @@ async function verifyThemeToggle(bidi, context, viewport) {
   );
 }
 
+function assertNavigationForm(viewport, form) {
+  const label = `${viewport.width}x${viewport.height}`;
+
+  if (viewport.width >= TOP_BAR_LINKS_MIN_WIDTH) {
+    assert(
+      form.hasTopBarLink && !form.hasDrawerButton,
+      `${label} needs route links in the top bar and no navigation trigger: ${JSON.stringify(form)}.`,
+    );
+  } else {
+    assert(
+      form.hasDrawerButton && !form.hasTopBarLink,
+      `${label} needs a navigation trigger and no route links in the top bar: ${JSON.stringify(form)}.`,
+    );
+  }
+}
+
+// Returns the selector of the visible link to the destination. It opens the
+// drawer first when the viewport uses one.
+async function revealRouteLink(
+  bidi,
+  context,
+  viewport,
+  destinationPath,
+  signal,
+) {
+  const topBarLinkSelector = `nav[aria-label="Global navigation"] a[href="${destinationPath}"]`;
+  const form = await evaluateJson(
+    bidi,
+    context,
+    `
+      const isVisible = (element) => {
+        const rectangle = element?.getBoundingClientRect();
+        return Boolean(rectangle && rectangle.width > 0 && rectangle.height > 0);
+      };
+      return {
+        hasDrawerButton: isVisible(document.querySelector('button[aria-label="Navigation"]')),
+        hasTopBarLink: isVisible(document.querySelector(${JSON.stringify(topBarLinkSelector)})),
+      };
+    `,
+  );
+  assertNavigationForm(viewport, form);
+
+  if (form.hasTopBarLink) {
+    return topBarLinkSelector;
+  }
+
+  const drawerLinkSelector = `dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]`;
+  await evaluateJson(
+    bidi,
+    context,
+    `document.querySelector('button[aria-label="Navigation"]')?.click(); return true;`,
+  );
+  await waitForSelector(bidi, context, drawerLinkSelector, signal);
+  await wait(300, signal);
+  return drawerLinkSelector;
+}
+
 async function verifyTopNavScrollReset(
   bidi,
   context,
@@ -1620,34 +1681,19 @@ async function verifyTopNavScrollReset(
 ) {
   const sentinelKey = '__githubIoTopNavScrollResetSentinel__';
   const sentinel = `${Date.now()}-${Math.random()}`;
-  const trigger = await evaluateJson(
+  const linkSelector = await revealRouteLink(
     bidi,
     context,
-    `
-      const button = document.querySelector('button[aria-label="Navigation"]');
-      const rectangle = button?.getBoundingClientRect();
-      return rectangle
-        ? { left: rectangle.left, top: rectangle.top, width: rectangle.width, height: rectangle.height }
-        : null;
-    `,
+    viewport,
+    destinationPath,
+    signal,
   );
-  assert(
-    trigger != null && trigger.width > 0 && trigger.height > 0,
-    `${viewport.width}x${viewport.height} has no navigation trigger.`,
-  );
-  await evaluateJson(
-    bidi,
-    context,
-    `document.querySelector('button[aria-label="Navigation"]')?.click(); return true;`,
-  );
-  await waitForSelector(bidi, context, `dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]`, signal);
-  await wait(300, signal);
   const setup = await evaluateJson(
     bidi,
     context,
     `
       const owner = document.querySelector(${JSON.stringify(shellScrollOwnerSelector)});
-      const link = document.querySelector('dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]');
+      const link = document.querySelector(${JSON.stringify(linkSelector)});
       const maxScrollTop = Math.max(0, (owner?.scrollHeight ?? 0) - (owner?.clientHeight ?? 0));
       const targetScrollTop = Math.min(160, maxScrollTop);
       if (owner) owner.scrollTop = targetScrollTop;
@@ -1668,7 +1714,7 @@ async function verifyTopNavScrollReset(
   );
   assert(
     setup.link != null && setup.link.width > 0 && setup.link.height > 0,
-    `${viewport.width}x${viewport.height} has no visible navigation drawer link for ${destinationPath}.`,
+    `${viewport.width}x${viewport.height} has no visible navigation link for ${destinationPath}.`,
   );
 
   const x = Math.round(setup.link.left + setup.link.width / 2);
@@ -1861,7 +1907,7 @@ async function verifyRoutes(bidi, context, baseUrl, signal) {
         console.log(
           `PASS ${viewport.width}x${viewport.height} /skills rows=${rows.length} four-edge-geometry=yes bottom-edge-navigation=${navigation.path} focus=detail-heading`,
         );
-        if (viewport.width <= 820) {
+        if (viewport.width < TOP_BAR_LINKS_MIN_WIDTH) {
           await verifyMobileDrawerSkillSearchSpacing(
             bidi,
             context,
@@ -2270,6 +2316,34 @@ async function runSelfTests() {
         '/skills',
       ),
     /evaluated pathname/i,
+  );
+  await test('each width accepts its own navigation form', () => {
+    assertNavigationForm(
+      { width: 767, height: 1024 },
+      { hasDrawerButton: true, hasTopBarLink: false },
+    );
+    assertNavigationForm(
+      { width: 768, height: 1024 },
+      { hasDrawerButton: false, hasTopBarLink: true },
+    );
+  });
+  await expectFailure(
+    'a drawer button at a top-bar width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 768, height: 1024 },
+        { hasDrawerButton: true, hasTopBarLink: true },
+      ),
+    /no navigation trigger/i,
+  );
+  await expectFailure(
+    'a missing drawer button at a drawer width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 767, height: 1024 },
+        { hasDrawerButton: false, hasTopBarLink: false },
+      ),
+    /needs a navigation trigger/i,
   );
   await expectFailure(
     'a top-nav transition retaining shell scroll is rejected',
