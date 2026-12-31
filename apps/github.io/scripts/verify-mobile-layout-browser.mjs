@@ -20,9 +20,12 @@ const viewports = [
 // From this width the route links are in the top bar. Below it they are in the
 // Navigation drawer.
 const TOP_BAR_LINKS_MIN_WIDTH = 768;
-// From this width /skills shows a table with its own scroll area. At exactly this
-// width a selected row opens a bottom sheet. Above it, the row opens a panel.
+const topBarPaths = ['/skills', '/roadmap'];
+// From this width /skills shows a table with its own scroll area. A selected row
+// opens a bottom sheet on a compact surface, and a panel on other surfaces.
 const SKILL_TABLE_MIN_WIDTH = 768;
+const COMPACT_SURFACE_QUERY =
+  '(max-width: 768px), (max-width: 1024px) and (pointer: coarse) and (hover: none)';
 const shellScrollOwnerSelector = '.astryx-layout-content:has(> main)';
 const routes = [
   {
@@ -58,9 +61,18 @@ const routes = [
     // Astryx gives each of these an automatic overflow style. Only the table
     // area may have more content than its height.
     tableScrollAreas: [
-      { selector: 'main .astryx-layout-content', canScroll: true },
-      { selector: 'main .astryx-card', canScroll: false },
-      { selector: 'main .astryx-table-scroll-wrapper', canScroll: false },
+      {
+        selector: 'main .astryx-layout-content',
+        canScroll: true,
+        staysInPage: true,
+      },
+      { selector: 'main .astryx-card', canScroll: false, staysInPage: true },
+      // The table is taller than the area that scrolls it.
+      {
+        selector: 'main .astryx-table-scroll-wrapper',
+        canScroll: false,
+        staysInPage: false,
+      },
     ],
   },
   {
@@ -725,6 +737,7 @@ async function inspectRoute(bidi, context, route) {
         role: element.getAttribute('role'),
         testId: element.getAttribute('data-testid'),
         isExpected: element === expectedScrollOwner,
+        bottom: element.getBoundingClientRect().bottom,
         matchedAreas: tableScrollAreaSelectors.filter((selector) => element.matches(selector)),
         overflowsVertically: element.scrollHeight > element.clientHeight + ${SUBPIXEL_TOLERANCE},
       });
@@ -1218,7 +1231,22 @@ function assertRouteMetrics(route, viewport, metrics, navigationPath) {
               (canScroll || !owner.overflowsVertically),
           ).length === 1,
       ),
-    `${label} expected scroll owner is not the sole shell scroll container; found ${metrics.scrollOwners.length}: ${JSON.stringify(metrics.scrollOwners)}`,
+    tableScrollAreas.length === 0
+      ? `${label} expected scroll owner is not the sole shell scroll container; found ${metrics.scrollOwners.length}: ${JSON.stringify(metrics.scrollOwners)}`
+      : `${label} skill table scroll areas do not match: ${JSON.stringify({ expected: tableScrollAreas, nestedOwners })}`,
+  );
+  assert(
+    tableScrollAreas
+      .filter(({ staysInPage }) => staysInPage)
+      .every(({ selector }) =>
+        nestedOwners
+          .filter((owner) => owner.matchedAreas.includes(selector))
+          .every(
+            (owner) =>
+              owner.bottom <= metrics.main.bottom + SUBPIXEL_TOLERANCE,
+          ),
+      ),
+    `${label} skill table extends below the page: ${JSON.stringify({ main: metrics.main, nestedOwners })}`,
   );
 
   if (route.focusSelector) {
@@ -1626,7 +1654,12 @@ async function verifySkillTable(bidi, context, viewport, signal) {
     'bottom',
   );
 
-  const surface = viewport.width > SKILL_TABLE_MIN_WIDTH ? 'panel' : 'sheet';
+  const isCompactSurface = await evaluateJson(
+    bidi,
+    context,
+    `return matchMedia(${JSON.stringify(COMPACT_SURFACE_QUERY)}).matches;`,
+  );
+  const surface = isCompactSurface ? 'sheet' : 'panel';
   const surfaceSelector =
     surface === 'panel'
       ? 'main [role="region"][aria-label$=" details"]'
@@ -1787,12 +1820,13 @@ function assertNavigationForm(viewport, form) {
 
   if (viewport.width >= TOP_BAR_LINKS_MIN_WIDTH) {
     assert(
-      form.hasTopBarLink && !form.hasDrawerButton,
+      topBarPaths.every((path) => form.topBarLinks.includes(path)) &&
+        !form.hasDrawerButton,
       `${label} needs route links in the top bar and no navigation trigger: ${JSON.stringify(form)}.`,
     );
   } else {
     assert(
-      form.hasDrawerButton && !form.hasTopBarLink,
+      form.hasDrawerButton && form.topBarLinks.length === 0,
       `${label} needs a navigation trigger and no route links in the top bar: ${JSON.stringify(form)}.`,
     );
   }
@@ -1807,7 +1841,12 @@ async function revealRouteLink(
   destinationPath,
   signal,
 ) {
-  const topBarLinkSelector = `nav[aria-label="Global navigation"] a[href="${destinationPath}"]`;
+  const topBarLinkSelector = (path) =>
+    `nav[aria-label="Global navigation"] a[href="${path}"]`;
+  const topBarLinks = topBarPaths.map((path) => ({
+    path,
+    selector: topBarLinkSelector(path),
+  }));
   const form = await evaluateJson(
     bidi,
     context,
@@ -1818,14 +1857,16 @@ async function revealRouteLink(
       };
       return {
         hasDrawerButton: isVisible(document.querySelector('button[aria-label="Navigation"]')),
-        hasTopBarLink: isVisible(document.querySelector(${JSON.stringify(topBarLinkSelector)})),
+        topBarLinks: ${JSON.stringify(topBarLinks)}
+          .filter(({ selector }) => isVisible(document.querySelector(selector)))
+          .map(({ path }) => path),
       };
     `,
   );
   assertNavigationForm(viewport, form);
 
-  if (form.hasTopBarLink) {
-    return topBarLinkSelector;
+  if (viewport.width >= TOP_BAR_LINKS_MIN_WIDTH) {
+    return topBarLinkSelector(destinationPath);
   }
 
   const drawerLinkSelector = `dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]`;
@@ -2490,30 +2531,38 @@ async function runSelfTests() {
   );
   const tableRoute = selfTestRoute({
     tableScrollAreas: [
-      { selector: 'table-area', canScroll: true },
-      { selector: 'table-card', canScroll: false },
+      { selector: 'table-area', canScroll: true, staysInPage: true },
+      { selector: 'table-card', canScroll: false, staysInPage: true },
     ],
   });
   const assertTableScrolling = (
     width,
-    { cardOverflows = false, mainHeight = 600 } = {},
+    { cardBottom = 600, cardOverflows = false, mainHeight = 600 } = {},
   ) =>
     assertRouteMetrics(
       tableRoute,
       { width, height: 667 },
       selfTestMetrics({
         frame: { left: 0, right: width, width },
-        main: { left: 0, right: width, width, height: mainHeight },
+        main: {
+          left: 0,
+          right: width,
+          width,
+          bottom: mainHeight,
+          height: mainHeight,
+        },
         scrollOwner: { left: 0, right: width, width, height: 600 },
         scrollOwnerClientWidth: width,
         scrollOwners: [
           selfTestMetrics().scrollOwners[0],
           {
+            bottom: 600,
             isExpected: false,
             matchedAreas: ['table-area'],
             overflowsVertically: true,
           },
           {
+            bottom: cardBottom,
             isExpected: false,
             matchedAreas: ['table-card'],
             overflowsVertically: cardOverflows,
@@ -2533,7 +2582,12 @@ async function runSelfTests() {
   await expectFailure(
     'a second scrolling area around the skill table is rejected',
     () => assertTableScrolling(768, { cardOverflows: true }),
-    /sole shell scroll container/i,
+    /skill table scroll areas do not match/i,
+  );
+  await expectFailure(
+    'a skill table card that extends below the page is rejected',
+    () => assertTableScrolling(768, { cardBottom: 700 }),
+    /extends below the page/i,
   );
   await expectFailure(
     'a skill table that makes the page taller than the shell is rejected',
@@ -2543,19 +2597,37 @@ async function runSelfTests() {
   await test('each width accepts its own navigation form', () => {
     assertNavigationForm(
       { width: 767, height: 1024 },
-      { hasDrawerButton: true, hasTopBarLink: false },
+      { hasDrawerButton: true, topBarLinks: [] },
     );
     assertNavigationForm(
       { width: 768, height: 1024 },
-      { hasDrawerButton: false, hasTopBarLink: true },
+      { hasDrawerButton: false, topBarLinks: topBarPaths },
     );
   });
+  await expectFailure(
+    'one missing top bar link is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 768, height: 1024 },
+        { hasDrawerButton: false, topBarLinks: ['/roadmap'] },
+      ),
+    /needs route links/i,
+  );
+  await expectFailure(
+    'one top bar link at a drawer width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 767, height: 1024 },
+        { hasDrawerButton: true, topBarLinks: ['/skills'] },
+      ),
+    /no route links/i,
+  );
   await expectFailure(
     'a drawer button at a top-bar width is rejected',
     () =>
       assertNavigationForm(
         { width: 768, height: 1024 },
-        { hasDrawerButton: true, hasTopBarLink: true },
+        { hasDrawerButton: true, topBarLinks: topBarPaths },
       ),
     /no navigation trigger/i,
   );
@@ -2564,7 +2636,7 @@ async function runSelfTests() {
     () =>
       assertNavigationForm(
         { width: 767, height: 1024 },
-        { hasDrawerButton: false, hasTopBarLink: false },
+        { hasDrawerButton: false, topBarLinks: [] },
       ),
     /needs a navigation trigger/i,
   );
