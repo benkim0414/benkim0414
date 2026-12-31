@@ -97,6 +97,13 @@ test('records a push and a pull request, in each usual form', (t) => {
     'git --no-pager push': 'push',
     'CI=true git push': 'push',
     'gh pr create --base main': 'pull request',
+    'gh pr new --fill': 'pull request',
+    'git -c push.default=current push': 'push',
+    'if pnpm check; then git push; fi': 'push',
+    'env CI=true timeout 60 git push': 'push',
+    '{ git push; }': 'push',
+    [`git commit -F - <<'EOF'\ndon't stop\nEOF\ngit push origin 'feat/x'`]:
+      'push',
   };
   for (const command of Object.keys(commands))
     assert.equal(run(command).status, 0, command);
@@ -115,6 +122,7 @@ test('ignores other commands', (t) => {
     'grep -rn "git push" docs',
     'gh pr view 1',
     'echo git pushes',
+    `git commit -F - <<'EOF'\ngit push origin main\nEOF`,
   ])
     assert.equal(run(command).status, 0, command);
   assert.deepEqual(lines(), []);
@@ -142,7 +150,7 @@ test('counts a command that the user typed, but not a run on another branch', (t
   ]);
   run('git push');
   assert.equal(lines()[0].review, 'yes');
-  assert.equal(lines()[0].verify, 'no');
+  assert.equal(lines()[0].verify, 'not in this session');
 });
 
 test('writes one log for all worktrees, outside the work tree', (t) => {
@@ -151,6 +159,41 @@ test('writes one log for all worktrees, outside the work tree', (t) => {
   git('worktree', 'add', '-q', '-b', 'feat/linked', worktree);
   run('git push', 'observe', { cwd: worktree });
   assert.equal(lines()[0].branch, 'feat/linked');
+});
+
+test('uses the directory of the push, not the directory of the session', (t) => {
+  const { root, git, run, lines } = fixture(t, [
+    skillRun('code-review', AFTER, 'feat/linked'),
+  ]);
+  const worktree = join(root, 'linked');
+  git('worktree', 'add', '-q', '-b', 'feat/linked', worktree);
+  run('git -C linked push');
+  run(`cd "${worktree}" && git push`);
+  for (const line of lines()) {
+    assert.equal(line.branch, 'feat/linked');
+    assert.equal(line.review, 'yes');
+  }
+  assert.equal(lines().length, 2);
+});
+
+test('records unknown when it cannot find the directory of the push', (t) => {
+  const { run, lines } = fixture(t);
+  assert.equal(run('cd "$DIR" && git push', 'enforce').status, 0);
+  assert.equal(run('git -C missing push', 'enforce').status, 0);
+  for (const line of lines()) {
+    assert.equal(line.branch, null);
+    assert.equal(line.review, 'unknown');
+  }
+  assert.equal(lines().length, 2);
+});
+
+test('finds a review on a detached HEAD', (t) => {
+  const { git, run, lines } = fixture(t, [
+    skillRun('code-review', AFTER, 'HEAD'),
+  ]);
+  git('checkout', '-q', '--detach');
+  assert.equal(run('git push origin HEAD:feat/x', 'enforce').status, 0);
+  assert.equal(lines()[0].review, 'yes');
 });
 
 test('observe mode never blocks', (t) => {
@@ -165,7 +208,7 @@ test('enforce mode blocks a push without a review', (t) => {
   const result = run('git push', 'enforce');
   assert.equal(result.status, 2);
   assert.match(result.stderr, /\/code-review/);
-  assert.equal(lines()[0].review, 'no');
+  assert.equal(lines()[0].review, 'not in this session');
 });
 
 test('enforce mode permits a push after a review', (t) => {
@@ -209,6 +252,12 @@ test('settings run the hook in observe mode', () => {
 test('settings ask before each action that leaves this computer (R16)', () => {
   for (const rule of [
     'Bash(git push *)',
+    'Bash(git -C * push*)',
+    'Bash(git -c * push*)',
+    'Bash(git --no-pager push*)',
+    'Bash(gh pr new *)',
+    'Bash(*wrangler d1 time-travel restore*)',
+    'Bash(*wrangler secret *)',
     'Bash(gh pr create *)',
     'Bash(gh pr merge *)',
     'Bash(gh workflow run *)',
