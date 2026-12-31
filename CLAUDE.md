@@ -19,11 +19,11 @@ Projects: `github.io`, `api`, `mcp`, `auth`, `schema`.
 Use `/change` for each change. The change sets the tier, not the author. The
 highest matching tier applies.
 
-| Tier   | Examples                                                                                                                 | Files in `intent/<change>/`       | Before the pull request                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------------------------- |
-| Small  | Text, docs, tests, a bug fix with no design choice, patch updates                                                        | None                              | `pnpm check`, `/code-review`                                |
-| Normal | New or changed visitor behavior, a new page or component                                                                 | `intent.md`, `plan.md`            | The same, and `/verify` with evidence                       |
-| High   | `packages/schema` records or migrations, `apps/auth`, `apps/mcp` writes, workflows, hooks, `REVIEW.md`, new dependencies | `intent.md`, `spec.md`, `plan.md` | The same, `/code-review high`, and the owner reads the diff |
+| Tier   | Examples                                                                                                                                                                                                                   | Files in `intent/<change>/`       | Before the pull request                                     |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------- |
+| Small  | Text, docs, tests, a bug fix with no design choice, patch updates                                                                                                                                                          | None                              | `pnpm check`, `/code-review`                                |
+| Normal | New or changed visitor behavior, a new page or component                                                                                                                                                                   | `intent.md`, `plan.md`            | The same, and `/verify` with evidence                       |
+| High   | `packages/schema` records or migrations, `apps/auth`, `apps/mcp` writes, new dependencies, and the control files: workflows, hooks, `CLAUDE.md`, `REVIEW.md`, the `/change` skill, `.github/rulesets/`, the `check` script | `intent.md`, `spec.md`, `plan.md` | The same, `/code-review high`, and the owner reads the diff |
 
 1. The owner accepts each file before you write the next one. An accepted file has
    `Status: Accepted` and a commit.
