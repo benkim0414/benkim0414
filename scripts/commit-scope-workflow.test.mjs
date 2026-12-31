@@ -25,7 +25,9 @@ test('workflow is read-only, pinned, and checks PR and push events', () => {
     workflow,
     /pull_request:\n    types: \[opened, synchronize, reopened, edited\]/,
   );
-  assert.match(workflow, /push:/);
+  // A push run on a pull request branch would give a second `validate` result
+  // for the same commit, and `validate` is a required check.
+  assert.match(workflow, /\n  push:\n    branches: \[main\]\n/);
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.doesNotMatch(workflow, /pull_request_target|secrets\./);
   assert.match(

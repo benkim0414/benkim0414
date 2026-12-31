@@ -35,6 +35,9 @@ export default defineConfig({
   ],
   test: {
     watch: false,
+    // The first request loads the whole Worker. That takes more than the default
+    // 5 seconds on a busy CI runner.
+    testTimeout: 30_000,
     globals: true,
     include: ['src/**/*.spec.ts'],
     reporters: ['default'],

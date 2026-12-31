@@ -135,6 +135,7 @@ function fixture(t, { bootstrap = false } = {}) {
     REQUESTED_SHA: bootstrap ? target : '',
     SOURCE_SHA: target,
     GH_TOKEN: 'fixture-only',
+    DATA_API_URL: 'https://api.example.test',
   };
   const execute = (name, extra = {}) => {
     writeFileSync(env.GITHUB_OUTPUT, '');
