@@ -57,7 +57,8 @@ Keep the visual contract in the Firefox verifier.
 drawer, reads the divider, input, and first local-skill rectangles, and asserts
 an 8px divider bottom margin, a search input whose top edge is below the
 divider bottom, and at least 8px from the input to the first skill. The
-verifier runs this check for every configured viewport.
+verifier runs this check for each configured viewport below 768px, because the
+drawer does not exist from that width.
 
 ## Why This Works
 
