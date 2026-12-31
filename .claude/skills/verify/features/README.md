@@ -9,7 +9,8 @@ This directory is the maintained source for verifying visitor-facing behavior of
 - Put the helper on your command line as `CONTROL` (see the skill body).
 - Run `control-github-io doctor` and require `ok: true` for the expected `baseUrl` and Home landmark.
 - Never drive an instance that was not started by this verification run.
-- Default proof viewport is desktop (≥768px) unless a feature file says otherwise. Phone journeys must open the `Navigation` drawer.
+- Data is synthetic, unless the feature file starts a data API.
+- Default proof viewport is desktop (1280 × 900) unless a feature file says otherwise. Phone journeys must open the `Navigation` drawer.
 
 ## Driving conventions
 
@@ -47,3 +48,4 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Skill detail](./skill-detail.md) covers `/skills/:id`, outline navigation, and unknown-skill not found.
 - [DevOps roadmap](./roadmap.md) covers Roadmap navigation and the stepper landmark.
 - [Theme toggle](./theme-toggle.md) covers dark/light canvas switching from the header control.
+- [Data loading](./data-loading.md) covers the skeleton, API data, the fallback snapshot, and Try again.
