@@ -1,6 +1,7 @@
 # Intent: <name of the change>
 
 - Status: Draft
+- Tier: <Normal or High>
 - Product: <the affected app or package>
 
 ## Problem

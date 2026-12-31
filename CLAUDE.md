@@ -31,6 +31,8 @@ highest matching tier applies.
 3. Start a bug fix with a failing test. Do not change that test in the fix.
 4. After three failed attempts on one check, stop and ask the owner.
 5. Report each check that you did not run, and the reason.
+6. Until `.claude/skills/verify/` exists, `/verify` means the steps in
+   `.cursor/skills/verify-github-io/SKILL.md`.
 
 GitHub Issues is only an inbox. An accepted idea moves to `intent/`.
 
@@ -66,8 +68,8 @@ let you push or merge.
   it. `apps/api` is public and read-only.
 - `apps/github.io` requests `/v1/snapshot` first. If that fails, it shows the
   fallback snapshot, which each release downloads and bundles.
-- `feat` and `fix` commits with the scope `github.io` create a site release after
-  the merge.
+- After a merge, `feat` and `fix` commits with the scope `github.io` create a site
+  release. A breaking change of any type with that scope creates a major release.
 
 ## Things Claude gets wrong
 
