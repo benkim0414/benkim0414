@@ -12,10 +12,20 @@ const SUBPIXEL_TOLERANCE = 0.75;
 const appDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const viewports = [
   { width: 375, height: 667 },
+  { width: 767, height: 1024 },
   { width: 768, height: 1024 },
   { width: 820, height: 1180 },
   { width: 1280, height: 800 },
 ];
+// From this width the route links are in the top bar. Below it they are in the
+// Navigation drawer.
+const TOP_BAR_LINKS_MIN_WIDTH = 768;
+const topBarPaths = ['/skills', '/roadmap'];
+// From this width /skills shows a table with its own scroll area. A selected row
+// opens a bottom sheet on a compact surface, and a panel on other surfaces.
+const SKILL_TABLE_MIN_WIDTH = 768;
+const COMPACT_SURFACE_QUERY =
+  '(max-width: 768px), (max-width: 1024px) and (pointer: coarse) and (hover: none)';
 const shellScrollOwnerSelector = '.astryx-layout-content:has(> main)';
 const routes = [
   {
@@ -48,6 +58,22 @@ const routes = [
     pageRootSelector: 'main[aria-labelledby="skills-page-title"]',
     readySelector: 'main[aria-labelledby="skills-page-title"]',
     scrollOwnerSelector: shellScrollOwnerSelector,
+    // Astryx gives each of these an automatic overflow style. Only the table
+    // area may have more content than its height.
+    tableScrollAreas: [
+      {
+        selector: 'main .astryx-layout-content',
+        canScroll: true,
+        staysInPage: true,
+      },
+      { selector: 'main .astryx-card', canScroll: false, staysInPage: true },
+      // The table is taller than the area that scrolls it.
+      {
+        selector: 'main .astryx-table-scroll-wrapper',
+        canScroll: false,
+        staysInPage: false,
+      },
+    ],
   },
   {
     path: '/skills/kubernetes',
@@ -711,7 +737,11 @@ async function inspectRoute(bidi, context, route) {
         role: element.getAttribute('role'),
         testId: element.getAttribute('data-testid'),
         isExpected: element === expectedScrollOwner,
+        bottom: element.getBoundingClientRect().bottom,
+        matchedAreas: tableScrollAreaSelectors.filter((selector) => element.matches(selector)),
+        overflowsVertically: element.scrollHeight > element.clientHeight + ${SUBPIXEL_TOLERANCE},
       });
+      const tableScrollAreaSelectors = ${JSON.stringify((route.tableScrollAreas ?? []).map(({ selector }) => selector))};
       const pageRootSelector = ${JSON.stringify(route.pageRootSelector)};
       const main = document.querySelector(pageRootSelector);
       const experienceHeadingSelector = ${JSON.stringify(route.experience?.headingSelector ?? null)};
@@ -877,6 +907,32 @@ async function inspectRoute(bidi, context, route) {
   );
 }
 
+// The cards use two columns when two cards of the minimum width and the gap
+// fit in the content bounds. The values are written here, and not imported from
+// the app, so that a changed breakpoint fails this check.
+function getExpectedDoraColumns(contentBounds) {
+  const minimumCardWidth = 360;
+  const gap = 16;
+
+  if (contentBounds.width < minimumCardWidth * 2 + gap) {
+    return [contentBounds];
+  }
+
+  const width = (contentBounds.width - gap) / 2;
+  return [
+    {
+      left: contentBounds.left,
+      right: contentBounds.left + width,
+      width,
+    },
+    {
+      left: contentBounds.right - width,
+      right: contentBounds.right,
+      width,
+    },
+  ];
+}
+
 function assertRouteMetrics(route, viewport, metrics, navigationPath) {
   const label = `${viewport.width}x${viewport.height} ${route.path}`;
 
@@ -1015,19 +1071,38 @@ function assertRouteMetrics(route, viewport, metrics, navigationPath) {
       metrics.fullWidthCardSurfaces.length > 0,
       `${label} has no card surfaces for ${route.fullWidthContent.cardSelector}.`,
     );
-    const surfaces = [
-      metrics.fullWidthReference,
-      ...metrics.fullWidthCardSurfaces,
-    ];
+    const expectedColumns = getExpectedDoraColumns(expectedContentBounds);
+    const cards = metrics.fullWidthCardSurfaces;
+    const fills = (surface, bounds) =>
+      surface != null &&
+      isWithinTolerance(surface.left, bounds.left) &&
+      isWithinTolerance(surface.right, bounds.right) &&
+      isWithinTolerance(surface.width, bounds.width);
     assert(
-      surfaces.every(
-        (surface) =>
-          surface != null &&
-          isWithinTolerance(surface.left, expectedContentBounds.left) &&
-          isWithinTolerance(surface.right, expectedContentBounds.right) &&
-          isWithinTolerance(surface.width, expectedContentBounds.width),
+      fills(metrics.fullWidthReference, expectedContentBounds) &&
+        cards.every((card) =>
+          expectedColumns.some((column) => fills(card, column)),
+        ),
+      `${label} DORA surfaces do not fill the padded Home content bounds: ${JSON.stringify({ expected: expectedContentBounds, expectedColumns, banner: metrics.fullWidthReference, cards })}`,
+    );
+    const cardsByColumn = expectedColumns.map((column) =>
+      cards
+        .filter((card) => fills(card, column))
+        .sort((first, second) => first.top - second.top),
+    );
+    assert(
+      cardsByColumn.every((columnCards) => columnCards.length > 0),
+      `${label} DORA cards leave a column empty: ${JSON.stringify({ expectedColumns, cards })}`,
+    );
+    assert(
+      cardsByColumn.every((columnCards) =>
+        columnCards.every(
+          (card, index) =>
+            index === 0 ||
+            card.top >= columnCards[index - 1].bottom - SUBPIXEL_TOLERANCE,
+        ),
       ),
-      `${label} DORA surfaces do not fill the padded Home content bounds: ${JSON.stringify({ expected: expectedContentBounds, banner: metrics.fullWidthReference, cards: metrics.fullWidthCardSurfaces })}`,
+      `${label} DORA cards overlap: ${JSON.stringify(cards)}`,
     );
   }
 
@@ -1134,9 +1209,44 @@ function assertRouteMetrics(route, viewport, metrics, navigationPath) {
     expectedScrollOwners.length === 1,
     `${label} expected scroll owner is not an active shell scroll container: ${JSON.stringify(metrics.scrollOwners)}`,
   );
+  const tableScrollAreas =
+    viewport.width >= SKILL_TABLE_MIN_WIDTH
+      ? (route.tableScrollAreas ?? [])
+      : [];
   assert(
-    metrics.scrollOwners.length === 1,
-    `${label} expected scroll owner is not the sole shell scroll container; found ${metrics.scrollOwners.length}: ${JSON.stringify(metrics.scrollOwners)}`,
+    tableScrollAreas.length === 0 ||
+      metrics.main.height <= metrics.scrollOwner.height + SUBPIXEL_TOLERANCE,
+    `${label} skill table makes the page taller than the shell: ${JSON.stringify({ main: metrics.main, scrollOwner: metrics.scrollOwner })}`,
+  );
+  const nestedOwners = metrics.scrollOwners.filter(
+    (owner) => !owner.isExpected,
+  );
+  assert(
+    nestedOwners.length === tableScrollAreas.length &&
+      tableScrollAreas.every(
+        ({ selector, canScroll }) =>
+          nestedOwners.filter(
+            (owner) =>
+              owner.matchedAreas.includes(selector) &&
+              (canScroll || !owner.overflowsVertically),
+          ).length === 1,
+      ),
+    tableScrollAreas.length === 0
+      ? `${label} expected scroll owner is not the sole shell scroll container; found ${metrics.scrollOwners.length}: ${JSON.stringify(metrics.scrollOwners)}`
+      : `${label} skill table scroll areas do not match: ${JSON.stringify({ expected: tableScrollAreas, nestedOwners })}`,
+  );
+  assert(
+    tableScrollAreas
+      .filter(({ staysInPage }) => staysInPage)
+      .every(({ selector }) =>
+        nestedOwners
+          .filter((owner) => owner.matchedAreas.includes(selector))
+          .every(
+            (owner) =>
+              owner.bottom <= metrics.main.bottom + SUBPIXEL_TOLERANCE,
+          ),
+      ),
+    `${label} skill table extends below the page: ${JSON.stringify({ main: metrics.main, nestedOwners })}`,
   );
 
   if (route.focusSelector) {
@@ -1461,6 +1571,146 @@ async function tapSkillRowBottomEdge(bidi, context, row, signal) {
   return navigation;
 }
 
+// Waits until the element stops moving and is the top element at its point, then
+// clicks that point with the pointer.
+async function clickSettledElement(
+  bidi,
+  context,
+  selector,
+  signal,
+  edge = 'center',
+) {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  let previous;
+
+  while (Date.now() < deadline) {
+    const target = await evaluateJson(
+      bidi,
+      context,
+      `
+        const element = document.querySelector(${JSON.stringify(selector)});
+        if (!element) return null;
+        const { left, top, bottom, width, height } = element.getBoundingClientRect();
+        const x = Math.round(left + width / 2);
+        const y = ${JSON.stringify(edge)} === 'bottom' ? Math.ceil(bottom) - 1 : Math.round(top + height / 2);
+        const hit = document.elementFromPoint(x, y);
+        return { x, y, isHit: hit != null && element.contains(hit) };
+      `,
+    );
+
+    if (
+      target?.isHit &&
+      previous?.x === target.x &&
+      previous?.y === target.y
+    ) {
+      await bidi.command('input.performActions', {
+        actions: [
+          {
+            actions: [
+              {
+                duration: 0,
+                origin: 'viewport',
+                type: 'pointerMove',
+                x: target.x,
+                y: target.y,
+              },
+              { button: 0, type: 'pointerDown' },
+              { button: 0, type: 'pointerUp' },
+            ],
+            id: 'settled-element-pointer',
+            parameters: { pointerType: 'mouse' },
+            type: 'pointer',
+          },
+        ],
+        context,
+      });
+      await bidi.command('input.releaseActions', { context });
+      return;
+    }
+
+    previous = target;
+    await wait(100, signal);
+  }
+
+  throw new Error(
+    `${selector} did not become a stable pointer target: ${JSON.stringify(previous)}.`,
+  );
+}
+
+async function verifySkillTable(bidi, context, viewport, signal) {
+  const label = `${viewport.width}x${viewport.height} /skills table`;
+  const rowCount = await evaluateJson(
+    bidi,
+    context,
+    `return document.querySelectorAll('main tbody tr').length;`,
+  );
+  assert(rowCount > 1, `${label} needs at least two skill rows.`);
+
+  await clickSettledElement(
+    bidi,
+    context,
+    'main tbody tr:first-child',
+    signal,
+    'bottom',
+  );
+
+  const isCompactSurface = await evaluateJson(
+    bidi,
+    context,
+    `return matchMedia(${JSON.stringify(COMPACT_SURFACE_QUERY)}).matches;`,
+  );
+  const surface = isCompactSurface ? 'sheet' : 'panel';
+  const surfaceSelector =
+    surface === 'panel'
+      ? 'main [role="region"][aria-label$=" details"]'
+      : 'dialog[open][aria-label$=" details"]';
+  const linkSelector = `${surfaceSelector} a[href^="/skills/"]`;
+  await waitForSelector(bidi, context, linkSelector, signal);
+  const selected = await evaluateJson(
+    bidi,
+    context,
+    `
+      return {
+        href: document.querySelector(${JSON.stringify(linkSelector)}).getAttribute('href'),
+        path: location.pathname,
+      };
+    `,
+  );
+  assert(
+    selected.path === '/skills',
+    `${label} row selection changed the path to ${selected.path}.`,
+  );
+
+  await clickSettledElement(bidi, context, linkSelector, signal);
+  await waitForSelector(
+    bidi,
+    context,
+    'main[aria-label="Skill detail"] h1',
+    signal,
+  );
+  const navigation = await evaluateJson(
+    bidi,
+    context,
+    `
+      return {
+        path: location.pathname,
+        focusIsHeading: document.activeElement === document.querySelector('main[aria-label="Skill detail"] h1'),
+      };
+    `,
+  );
+  assert(
+    navigation.path === selected.href,
+    `${label} detail link navigated to ${navigation.path}, expected ${selected.href}.`,
+  );
+  assert(
+    navigation.focusIsHeading,
+    `${label} navigation to ${selected.href} did not focus the detail heading.`,
+  );
+  console.log(
+    `PASS ${label} rows=${rowCount} detail=${surface} navigation=${navigation.path} focus=detail-heading`,
+  );
+}
+
 function assertTopNavScrollReset(viewport, destinationPath, transition) {
   const label = `${viewport.width}x${viewport.height} top-nav transition to ${destinationPath}`;
 
@@ -1565,6 +1815,71 @@ async function verifyThemeToggle(bidi, context, viewport) {
   );
 }
 
+function assertNavigationForm(viewport, form) {
+  const label = `${viewport.width}x${viewport.height}`;
+
+  if (viewport.width >= TOP_BAR_LINKS_MIN_WIDTH) {
+    assert(
+      topBarPaths.every((path) => form.topBarLinks.includes(path)) &&
+        !form.hasDrawerButton,
+      `${label} needs route links in the top bar and no navigation trigger: ${JSON.stringify(form)}.`,
+    );
+  } else {
+    assert(
+      form.hasDrawerButton && form.topBarLinks.length === 0,
+      `${label} needs a navigation trigger and no route links in the top bar: ${JSON.stringify(form)}.`,
+    );
+  }
+}
+
+// Returns the selector of the visible link to the destination. It opens the
+// drawer first when the viewport uses one.
+async function revealRouteLink(
+  bidi,
+  context,
+  viewport,
+  destinationPath,
+  signal,
+) {
+  const topBarLinkSelector = (path) =>
+    `nav[aria-label="Global navigation"] a[href="${path}"]`;
+  const topBarLinks = topBarPaths.map((path) => ({
+    path,
+    selector: topBarLinkSelector(path),
+  }));
+  const form = await evaluateJson(
+    bidi,
+    context,
+    `
+      const isVisible = (element) => {
+        const rectangle = element?.getBoundingClientRect();
+        return Boolean(rectangle && rectangle.width > 0 && rectangle.height > 0);
+      };
+      return {
+        hasDrawerButton: isVisible(document.querySelector('button[aria-label="Navigation"]')),
+        topBarLinks: ${JSON.stringify(topBarLinks)}
+          .filter(({ selector }) => isVisible(document.querySelector(selector)))
+          .map(({ path }) => path),
+      };
+    `,
+  );
+  assertNavigationForm(viewport, form);
+
+  if (viewport.width >= TOP_BAR_LINKS_MIN_WIDTH) {
+    return topBarLinkSelector(destinationPath);
+  }
+
+  const drawerLinkSelector = `dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]`;
+  await evaluateJson(
+    bidi,
+    context,
+    `document.querySelector('button[aria-label="Navigation"]')?.click(); return true;`,
+  );
+  await waitForSelector(bidi, context, drawerLinkSelector, signal);
+  await wait(300, signal);
+  return drawerLinkSelector;
+}
+
 async function verifyTopNavScrollReset(
   bidi,
   context,
@@ -1575,34 +1890,19 @@ async function verifyTopNavScrollReset(
 ) {
   const sentinelKey = '__githubIoTopNavScrollResetSentinel__';
   const sentinel = `${Date.now()}-${Math.random()}`;
-  const trigger = await evaluateJson(
+  const linkSelector = await revealRouteLink(
     bidi,
     context,
-    `
-      const button = document.querySelector('button[aria-label="Navigation"]');
-      const rectangle = button?.getBoundingClientRect();
-      return rectangle
-        ? { left: rectangle.left, top: rectangle.top, width: rectangle.width, height: rectangle.height }
-        : null;
-    `,
+    viewport,
+    destinationPath,
+    signal,
   );
-  assert(
-    trigger != null && trigger.width > 0 && trigger.height > 0,
-    `${viewport.width}x${viewport.height} has no navigation trigger.`,
-  );
-  await evaluateJson(
-    bidi,
-    context,
-    `document.querySelector('button[aria-label="Navigation"]')?.click(); return true;`,
-  );
-  await waitForSelector(bidi, context, `dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]`, signal);
-  await wait(300, signal);
   const setup = await evaluateJson(
     bidi,
     context,
     `
       const owner = document.querySelector(${JSON.stringify(shellScrollOwnerSelector)});
-      const link = document.querySelector('dialog[aria-label="Navigation"][open] a[href="${destinationPath}"]');
+      const link = document.querySelector(${JSON.stringify(linkSelector)});
       const maxScrollTop = Math.max(0, (owner?.scrollHeight ?? 0) - (owner?.clientHeight ?? 0));
       const targetScrollTop = Math.min(160, maxScrollTop);
       if (owner) owner.scrollTop = targetScrollTop;
@@ -1623,7 +1923,7 @@ async function verifyTopNavScrollReset(
   );
   assert(
     setup.link != null && setup.link.width > 0 && setup.link.height > 0,
-    `${viewport.width}x${viewport.height} has no visible navigation drawer link for ${destinationPath}.`,
+    `${viewport.width}x${viewport.height} has no visible navigation link for ${destinationPath}.`,
   );
 
   const x = Math.round(setup.link.left + setup.link.width / 2);
@@ -1804,7 +2104,12 @@ async function verifyRoutes(bidi, context, baseUrl, signal) {
         );
       }
 
-      if (route.path === '/skills') {
+      if (
+        route.path === '/skills' &&
+        viewport.width >= SKILL_TABLE_MIN_WIDTH
+      ) {
+        await verifySkillTable(bidi, context, viewport, signal);
+      } else if (route.path === '/skills') {
         const rows = await inspectSkillRows(bidi, context);
         const nonFinalRow = assertSkillRowGeometry(rows, viewport);
         const navigation = await tapSkillRowBottomEdge(
@@ -1816,14 +2121,12 @@ async function verifyRoutes(bidi, context, baseUrl, signal) {
         console.log(
           `PASS ${viewport.width}x${viewport.height} /skills rows=${rows.length} four-edge-geometry=yes bottom-edge-navigation=${navigation.path} focus=detail-heading`,
         );
-        if (viewport.width <= 820) {
-          await verifyMobileDrawerSkillSearchSpacing(
-            bidi,
-            context,
-            viewport,
-            signal,
-          );
-        }
+        await verifyMobileDrawerSkillSearchSpacing(
+          bidi,
+          context,
+          viewport,
+          signal,
+        );
       }
     }
   }
@@ -2073,6 +2376,78 @@ async function runSelfTests() {
       ),
     /DORA surfaces do not fill the padded Home content bounds/i,
   );
+  const doraRoute = selfTestRoute({
+    fullWidthContent: {
+      cardSelector: '[data-testid="dora-capability-card"]',
+      referenceSelector: '[data-testid="dora-capabilities-banner"]',
+      regionSelector: '#dora-capabilities-title',
+    },
+    path: '/',
+  });
+  const assertDoraCards = (width, cards) =>
+    assertRouteMetrics(
+      doraRoute,
+      { width, height: 1024 },
+      selfTestMetrics({
+        frame: { left: 0, right: width, width },
+        main: { left: 0, right: width, width },
+        fullWidthRegion: { left: 0, right: width, width },
+        fullWidthRegionPaddingInlineEnd: 16,
+        fullWidthRegionPaddingInlineStart: 16,
+        fullWidthReference: { left: 16, right: width - 16, width: width - 32 },
+        fullWidthReferenceMatches: 1,
+        fullWidthCardSurfaces: cards,
+        path: '/',
+        scrollOwner: { left: 0, right: width, width },
+        scrollOwnerClientWidth: width,
+        viewport: { width, height: 1024 },
+      }),
+      '/',
+    );
+  const leftCard = { left: 16, right: 376, width: 360, top: 0, bottom: 100 };
+  const rightCard = { left: 392, right: 752, width: 360, top: 0, bottom: 100 };
+  await test('two DORA columns that fill the content bounds are accepted', () =>
+    assertDoraCards(768, [
+      leftCard,
+      rightCard,
+      { ...leftCard, top: 116, bottom: 216 },
+    ]));
+  await expectFailure(
+    'one DORA column is rejected where two columns fit',
+    () =>
+      assertDoraCards(768, [
+        { left: 16, right: 752, width: 736, top: 0, bottom: 100 },
+      ]),
+    /do not fill the padded Home content bounds/i,
+  );
+  await expectFailure(
+    'two DORA columns are rejected where only one column fits',
+    () =>
+      assertDoraCards(767, [
+        { left: 16, right: 375.5, width: 359.5, top: 0, bottom: 100 },
+        { left: 391.5, right: 751, width: 359.5, top: 0, bottom: 100 },
+      ]),
+    /do not fill the padded Home content bounds/i,
+  );
+  await expectFailure(
+    'an empty DORA column is rejected',
+    () =>
+      assertDoraCards(768, [
+        leftCard,
+        { ...leftCard, top: 116, bottom: 216 },
+      ]),
+    /leave a column empty/i,
+  );
+  await expectFailure(
+    'overlapping DORA cards are rejected',
+    () =>
+      assertDoraCards(768, [
+        leftCard,
+        rightCard,
+        { ...leftCard, top: 60, bottom: 160 },
+      ]),
+    /cards overlap/i,
+  );
   await test('a page main spans the shell scroll viewport', () =>
     assertRouteMetrics(
       selfTestRoute(),
@@ -2153,6 +2528,117 @@ async function runSelfTests() {
         '/skills',
       ),
     /evaluated pathname/i,
+  );
+  const tableRoute = selfTestRoute({
+    tableScrollAreas: [
+      { selector: 'table-area', canScroll: true, staysInPage: true },
+      { selector: 'table-card', canScroll: false, staysInPage: true },
+    ],
+  });
+  const assertTableScrolling = (
+    width,
+    { cardBottom = 600, cardOverflows = false, mainHeight = 600 } = {},
+  ) =>
+    assertRouteMetrics(
+      tableRoute,
+      { width, height: 667 },
+      selfTestMetrics({
+        frame: { left: 0, right: width, width },
+        main: {
+          left: 0,
+          right: width,
+          width,
+          bottom: mainHeight,
+          height: mainHeight,
+        },
+        scrollOwner: { left: 0, right: width, width, height: 600 },
+        scrollOwnerClientWidth: width,
+        scrollOwners: [
+          selfTestMetrics().scrollOwners[0],
+          {
+            bottom: 600,
+            isExpected: false,
+            matchedAreas: ['table-area'],
+            overflowsVertically: true,
+          },
+          {
+            bottom: cardBottom,
+            isExpected: false,
+            matchedAreas: ['table-card'],
+            overflowsVertically: cardOverflows,
+          },
+        ],
+        viewport: { width, height: 667 },
+      }),
+      '/skills',
+    );
+  await test('the skill table may scroll inside the shell at table widths', () =>
+    assertTableScrolling(768));
+  await expectFailure(
+    'a table scroll area below the table width is rejected',
+    () => assertTableScrolling(767),
+    /sole shell scroll container/i,
+  );
+  await expectFailure(
+    'a second scrolling area around the skill table is rejected',
+    () => assertTableScrolling(768, { cardOverflows: true }),
+    /skill table scroll areas do not match/i,
+  );
+  await expectFailure(
+    'a skill table card that extends below the page is rejected',
+    () => assertTableScrolling(768, { cardBottom: 700 }),
+    /extends below the page/i,
+  );
+  await expectFailure(
+    'a skill table that makes the page taller than the shell is rejected',
+    () => assertTableScrolling(768, { mainHeight: 900 }),
+    /taller than the shell/i,
+  );
+  await test('each width accepts its own navigation form', () => {
+    assertNavigationForm(
+      { width: 767, height: 1024 },
+      { hasDrawerButton: true, topBarLinks: [] },
+    );
+    assertNavigationForm(
+      { width: 768, height: 1024 },
+      { hasDrawerButton: false, topBarLinks: topBarPaths },
+    );
+  });
+  await expectFailure(
+    'one missing top bar link is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 768, height: 1024 },
+        { hasDrawerButton: false, topBarLinks: ['/roadmap'] },
+      ),
+    /needs route links/i,
+  );
+  await expectFailure(
+    'one top bar link at a drawer width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 767, height: 1024 },
+        { hasDrawerButton: true, topBarLinks: ['/skills'] },
+      ),
+    /no route links/i,
+  );
+  await expectFailure(
+    'a drawer button at a top-bar width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 768, height: 1024 },
+        { hasDrawerButton: true, topBarLinks: topBarPaths },
+      ),
+    /no navigation trigger/i,
+  );
+  await expectFailure(
+    'a missing drawer button at a drawer width is rejected',
+    () =>
+      assertNavigationForm(
+        { width: 767, height: 1024 },
+        { hasDrawerButton: false, topBarLinks: [] },
+      ),
+    /needs a navigation trigger/i,
   );
   await expectFailure(
     'a top-nav transition retaining shell scroll is rejected',
@@ -2564,13 +3050,12 @@ async function main() {
     );
 
     throwIfCancelled(cancellationSignal);
-    const tree = await bidi.command('browsingContext.getTree', { maxDepth: 0 });
+    // Firefox opens a privileged page (about:home) in its first tab, and it
+    // refuses browsingContext.setViewport there. Use an ordinary tab.
+    const { context } = await bidi.command('browsingContext.create', {
+      type: 'tab',
+    });
     throwIfCancelled(cancellationSignal);
-    assert(
-      tree.contexts.length > 0,
-      'Firefox did not expose a browsing context.',
-    );
-    const context = tree.contexts[0].context;
 
     await verifyRoutes(bidi, context, baseUrl, cancellationSignal);
     console.log(

@@ -25,10 +25,16 @@ tags: [github-io, mobile-navigation, drawer, webdriver-bidi, regression-test]
 
 ## Problem
 
-The `github.io` shell now keeps route destinations in an Astryx `MobileNav`
-drawer at every viewport. The header exposes Search, GitHub, and the
-`Navigation` menu trigger, while `Skills` and `Roadmap` are drawer items
-(`apps/github.io/src/app/global-navigation-layout.tsx:182-226`).
+Below 768px, the `github.io` shell keeps route destinations in an Astryx
+`MobileNav` drawer. The header exposes Search, GitHub, and the `Navigation`
+menu trigger, while `Skills` and `Roadmap` are drawer items
+(`GlobalNavigationLayout` in
+`apps/github.io/src/app/global-navigation-layout.tsx`).
+
+> **Update, 2026-12-31:** since 2026-09-14, the route links are in the top bar
+> from 768px, and the drawer and its trigger do not exist there. The drawer
+> steps below apply only to narrower viewports. `revealRouteLink` in the
+> verifier selects the correct form and rejects the other one.
 
 ## Symptoms
 
@@ -68,8 +74,8 @@ await waitForSelector(
 
 Then measure and pointer-click the visible drawer link, wait for the route's
 real readiness selector, and verify the shared shell scroll position returns
-to zero. The current implementation follows this sequence in
-`apps/github.io/scripts/verify-mobile-layout-browser.mjs:1174-1244`.
+to zero. `revealRouteLink` and `verifyTopNavScrollReset` in
+`apps/github.io/scripts/verify-mobile-layout-browser.mjs` follow this sequence.
 
 ## Why This Works
 
@@ -88,6 +94,12 @@ contract.
 - Retain a real pointer interaction for the route link and assert both the
   destination readiness and shared shell state after navigation.
 - Use the production browser gate at every supported compact-layout viewport.
+- Run the gate in a tab that it creates. Firefox 162 opens the privileged page
+  `about:home` in its first tab and refuses `browsingContext.setViewport` there.
+  Its error message suggests `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, but that
+  variable does not correct the problem.
+- After a layout change at a breakpoint, run the gate and update its expected
+  form in the same change. No CI job runs it.
 
 Run the production gate after changing either the navigation composition or
 the verifier:

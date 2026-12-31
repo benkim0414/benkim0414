@@ -82,6 +82,8 @@ const expectedContentBounds = {
 };
 ```
 
+**Update, 2026-12-31:** since 2026-09-14, the cards use two columns when two 360px cards and a 16px gap fit in the content bounds. The verifier derives the expected columns from the same bounds (`getExpectedDoraColumns`). The banner must fill the bounds, each card must fill one column, and no column can be empty.
+
 Stable test IDs locate the intended banner and capability-card roots, but they do not define the expected width. Card roots resolve their rendered surfaces with `closest('.astryx-card')`, so the assertion targets the design-system surface instead of relying on an incidental parent node. The banner locator is declared in `apps/github.io/src/app/skills/home-page.tsx`.
 
 ### Mutation-test the oracle
