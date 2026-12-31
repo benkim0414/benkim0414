@@ -877,6 +877,32 @@ async function inspectRoute(bidi, context, route) {
   );
 }
 
+// The cards use two columns when two cards of the minimum width and the gap
+// fit in the content bounds. The values are written here, and not imported from
+// the app, so that a changed breakpoint fails this check.
+function getExpectedDoraColumns(contentBounds) {
+  const minimumCardWidth = 360;
+  const gap = 16;
+
+  if (contentBounds.width < minimumCardWidth * 2 + gap) {
+    return [contentBounds];
+  }
+
+  const width = (contentBounds.width - gap) / 2;
+  return [
+    {
+      left: contentBounds.left,
+      right: contentBounds.left + width,
+      width,
+    },
+    {
+      left: contentBounds.right - width,
+      right: contentBounds.right,
+      width,
+    },
+  ];
+}
+
 function assertRouteMetrics(route, viewport, metrics, navigationPath) {
   const label = `${viewport.width}x${viewport.height} ${route.path}`;
 
@@ -1015,19 +1041,38 @@ function assertRouteMetrics(route, viewport, metrics, navigationPath) {
       metrics.fullWidthCardSurfaces.length > 0,
       `${label} has no card surfaces for ${route.fullWidthContent.cardSelector}.`,
     );
-    const surfaces = [
-      metrics.fullWidthReference,
-      ...metrics.fullWidthCardSurfaces,
-    ];
+    const expectedColumns = getExpectedDoraColumns(expectedContentBounds);
+    const cards = metrics.fullWidthCardSurfaces;
+    const fills = (surface, bounds) =>
+      surface != null &&
+      isWithinTolerance(surface.left, bounds.left) &&
+      isWithinTolerance(surface.right, bounds.right) &&
+      isWithinTolerance(surface.width, bounds.width);
     assert(
-      surfaces.every(
-        (surface) =>
-          surface != null &&
-          isWithinTolerance(surface.left, expectedContentBounds.left) &&
-          isWithinTolerance(surface.right, expectedContentBounds.right) &&
-          isWithinTolerance(surface.width, expectedContentBounds.width),
+      fills(metrics.fullWidthReference, expectedContentBounds) &&
+        cards.every((card) =>
+          expectedColumns.some((column) => fills(card, column)),
+        ),
+      `${label} DORA surfaces do not fill the padded Home content bounds: ${JSON.stringify({ expected: expectedContentBounds, expectedColumns, banner: metrics.fullWidthReference, cards })}`,
+    );
+    const cardsByColumn = expectedColumns.map((column) =>
+      cards
+        .filter((card) => fills(card, column))
+        .sort((first, second) => first.top - second.top),
+    );
+    assert(
+      cardsByColumn.every((columnCards) => columnCards.length > 0),
+      `${label} DORA cards leave a column empty: ${JSON.stringify({ expectedColumns, cards })}`,
+    );
+    assert(
+      cardsByColumn.every((columnCards) =>
+        columnCards.every(
+          (card, index) =>
+            index === 0 ||
+            card.top >= columnCards[index - 1].bottom - SUBPIXEL_TOLERANCE,
+        ),
       ),
-      `${label} DORA surfaces do not fill the padded Home content bounds: ${JSON.stringify({ expected: expectedContentBounds, banner: metrics.fullWidthReference, cards: metrics.fullWidthCardSurfaces })}`,
+      `${label} DORA cards overlap: ${JSON.stringify(cards)}`,
     );
   }
 
@@ -2072,6 +2117,78 @@ async function runSelfTests() {
         '/',
       ),
     /DORA surfaces do not fill the padded Home content bounds/i,
+  );
+  const doraRoute = selfTestRoute({
+    fullWidthContent: {
+      cardSelector: '[data-testid="dora-capability-card"]',
+      referenceSelector: '[data-testid="dora-capabilities-banner"]',
+      regionSelector: '#dora-capabilities-title',
+    },
+    path: '/',
+  });
+  const assertDoraCards = (width, cards) =>
+    assertRouteMetrics(
+      doraRoute,
+      { width, height: 1024 },
+      selfTestMetrics({
+        frame: { left: 0, right: width, width },
+        main: { left: 0, right: width, width },
+        fullWidthRegion: { left: 0, right: width, width },
+        fullWidthRegionPaddingInlineEnd: 16,
+        fullWidthRegionPaddingInlineStart: 16,
+        fullWidthReference: { left: 16, right: width - 16, width: width - 32 },
+        fullWidthReferenceMatches: 1,
+        fullWidthCardSurfaces: cards,
+        path: '/',
+        scrollOwner: { left: 0, right: width, width },
+        scrollOwnerClientWidth: width,
+        viewport: { width, height: 1024 },
+      }),
+      '/',
+    );
+  const leftCard = { left: 16, right: 376, width: 360, top: 0, bottom: 100 };
+  const rightCard = { left: 392, right: 752, width: 360, top: 0, bottom: 100 };
+  await test('two DORA columns that fill the content bounds are accepted', () =>
+    assertDoraCards(768, [
+      leftCard,
+      rightCard,
+      { ...leftCard, top: 116, bottom: 216 },
+    ]));
+  await expectFailure(
+    'one DORA column is rejected where two columns fit',
+    () =>
+      assertDoraCards(768, [
+        { left: 16, right: 752, width: 736, top: 0, bottom: 100 },
+      ]),
+    /do not fill the padded Home content bounds/i,
+  );
+  await expectFailure(
+    'two DORA columns are rejected where only one column fits',
+    () =>
+      assertDoraCards(767, [
+        { left: 16, right: 375.5, width: 359.5, top: 0, bottom: 100 },
+        { left: 391.5, right: 751, width: 359.5, top: 0, bottom: 100 },
+      ]),
+    /do not fill the padded Home content bounds/i,
+  );
+  await expectFailure(
+    'an empty DORA column is rejected',
+    () =>
+      assertDoraCards(768, [
+        leftCard,
+        { ...leftCard, top: 116, bottom: 216 },
+      ]),
+    /leave a column empty/i,
+  );
+  await expectFailure(
+    'overlapping DORA cards are rejected',
+    () =>
+      assertDoraCards(768, [
+        leftCard,
+        rightCard,
+        { ...leftCard, top: 60, bottom: 160 },
+      ]),
+    /cards overlap/i,
   );
   await test('a page main spans the shell scroll viewport', () =>
     assertRouteMetrics(
