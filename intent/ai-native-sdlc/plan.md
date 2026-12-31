@@ -43,7 +43,7 @@ Remove:
 
 - OpenWiki: `openwiki/`, `.openwikiignore`, `.codex/`, `.agents/skills/openwiki/`,
   `docs/agents/openwiki.md`, `scripts/setup-openwiki*.mjs`, the `openwiki:*` scripts,
-  and the `openwiki` dependency
+  the `openwiki` dependency, and its `better-sqlite3` build permission
 - The skills `code-review`, `implement`, `triage`, `to-spec`, `to-tickets`,
   `wayfinder`, `grill-with-docs`, `improve-codebase-architecture`, `prototype`,
   `research`, and `setup-matt-pocock-skills`, with `skills-lock.json` and
@@ -53,7 +53,9 @@ Remove:
 Replace or add:
 
 - `.claude/skills/`: `tdd`, `diagnosing-bugs`, `domain-modeling`,
-  `codebase-design`, and `grilling` move here (R11)
+  `codebase-design`, and `grilling` move here (R11). They come from
+  `mattpocock/skills`. Their `openai.yaml` files go away, because only Codex reads
+  them
 - `CLAUDE.md`: the root rules (R1 to R6, R10). `AGENTS.md` becomes a symlink to it
 - `apps/github.io/CLAUDE.md` (new): imports `AGENTS.md` of that directory, which
   the Astryx tool writes
