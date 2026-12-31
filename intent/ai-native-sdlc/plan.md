@@ -43,7 +43,7 @@ Remove:
 
 - OpenWiki: `openwiki/`, `.openwikiignore`, `.codex/`, `.agents/skills/openwiki/`,
   `docs/agents/openwiki.md`, `scripts/setup-openwiki*.mjs`, the `openwiki:*` scripts,
-  and the `openwiki` dependency
+  the `openwiki` dependency, and its `better-sqlite3` build permission
 - The skills `code-review`, `implement`, `triage`, `to-spec`, `to-tickets`,
   `wayfinder`, `grill-with-docs`, `improve-codebase-architecture`, `prototype`,
   `research`, and `setup-matt-pocock-skills`, with `skills-lock.json` and
