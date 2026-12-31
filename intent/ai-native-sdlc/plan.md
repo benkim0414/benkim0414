@@ -22,6 +22,8 @@
   `index.spec.ts` loads the whole Worker, and that load took more than 5 seconds in
   the first `checks` run. This file is in `apps/mcp`, so the merge also starts
   `Deploy backend`, with no change to the Workers
+- `scripts/github-io-release-recovery.test.mjs`: the fixture sets `DATA_API_URL`.
+  Before, the test passed only in a shell that already had this variable
 
 `pnpm check` runs all projects, not only affected ones. The full run takes about
 50 seconds, and it needs no comparison base.
