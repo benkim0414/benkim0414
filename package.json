@@ -15,9 +15,6 @@
     "prepare": "husky",
     "commitlint": "commitlint --edit",
     "commit": "git-cz",
-    "openwiki:setup": "node scripts/setup-openwiki.mjs",
-    "openwiki:status": "openwiki integrations list --project .",
-    "openwiki:visualize": "openwiki visualize openwiki",
     "release:github.io": "node scripts/github-io-release.mjs",
     "test:release:github.io": "node --test scripts/github-io-data-snapshot.test.mjs scripts/github-io-release-core.test.mjs scripts/github-io-release.test.mjs scripts/github-io-nx-release.test.mjs scripts/github-io-release-recovery.test.mjs scripts/github-io-build-version.test.mjs scripts/github-io-release-config.test.mjs scripts/github-io-release-workflows.test.mjs scripts/github-pages-workflow.test.mjs scripts/sync-github-pages-artifact.test.mjs"
   },
@@ -67,7 +64,6 @@
     "husky": "^9.1.4",
     "jsdom": "~22.1.0",
     "nx": "23.0.2",
-    "openwiki": "0.5.0",
     "prettier": "^3.9.5",
     "storybook": "^10.1.0",
     "tailwindcss": "^4.3.3",
