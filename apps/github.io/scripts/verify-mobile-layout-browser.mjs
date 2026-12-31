@@ -1200,6 +1200,11 @@ function assertRouteMetrics(route, viewport, metrics, navigationPath) {
     viewport.width >= SKILL_TABLE_MIN_WIDTH
       ? (route.tableScrollAreas ?? [])
       : [];
+  assert(
+    tableScrollAreas.length === 0 ||
+      metrics.main.height <= metrics.scrollOwner.height + SUBPIXEL_TOLERANCE,
+    `${label} skill table makes the page taller than the shell: ${JSON.stringify({ main: metrics.main, scrollOwner: metrics.scrollOwner })}`,
+  );
   const nestedOwners = metrics.scrollOwners.filter(
     (owner) => !owner.isExpected,
   );
@@ -2489,14 +2494,17 @@ async function runSelfTests() {
       { selector: 'table-card', canScroll: false },
     ],
   });
-  const assertTableScrolling = (width, { cardOverflows = false } = {}) =>
+  const assertTableScrolling = (
+    width,
+    { cardOverflows = false, mainHeight = 600 } = {},
+  ) =>
     assertRouteMetrics(
       tableRoute,
       { width, height: 667 },
       selfTestMetrics({
         frame: { left: 0, right: width, width },
-        main: { left: 0, right: width, width },
-        scrollOwner: { left: 0, right: width, width },
+        main: { left: 0, right: width, width, height: mainHeight },
+        scrollOwner: { left: 0, right: width, width, height: 600 },
         scrollOwnerClientWidth: width,
         scrollOwners: [
           selfTestMetrics().scrollOwners[0],
@@ -2526,6 +2534,11 @@ async function runSelfTests() {
     'a second scrolling area around the skill table is rejected',
     () => assertTableScrolling(768, { cardOverflows: true }),
     /sole shell scroll container/i,
+  );
+  await expectFailure(
+    'a skill table that makes the page taller than the shell is rejected',
+    () => assertTableScrolling(768, { mainHeight: 900 }),
+    /taller than the shell/i,
   );
   await test('each width accepts its own navigation form', () => {
     assertNavigationForm(
